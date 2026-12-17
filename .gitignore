@@ -22,6 +22,10 @@ Thumbs.db
 .data-local/
 indexes/
 *.sqlite
+*.sqlite3
+*.sqlite3-*
+*.sqlite-wal
+*.sqlite-shm
 *.db
 *.xlsx
 

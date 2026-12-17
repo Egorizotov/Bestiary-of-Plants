@@ -1,13 +1,14 @@
 # GitHub Copilot instructions — «Бестиарий растений»
 
-Перед изменениями изучи `AGENTS.md`, `docs/ai/PROJECT_CONTEXT.md` и профильную спецификацию.
+Перед изменениями прочитай `AGENTS.md`, `docs/ai/PROJECT_CONTEXT.md` и профильную спецификацию.
 
-- Текущий стек: статический frontend (`index.html`, `css/style.css`, `js/app.js`) и FastAPI backend (`backend/app/`). Не вводи frontend framework без отдельного обоснования.
-- BM25 реализован вручную в `backend/app/retrieval.py`; RAG orchestration — в `backend/app/service.py`; API — в `backend/app/main.py`. Перед изменением контракта изучи `docs/architecture/api-contract.md`.
-- Отличай реализованную логику от проверенного живого провайдера: тесты используют fake LLM, живой Ollama/OpenAI-compatible endpoint и Pl@ntNet надо проверять отдельно.
-- Seed-корпус содержит только demo_unverified записи. Не добавляй вымышленные факты, источники или URL.
-- BM25 лексический, без лемматизации/стемминга; не называй его семантическим. Dense/vector/hybrid search пока не реализован.
-- RAG отвечает только по найденному контексту, показывает источники и отказывается при недостатке сведений. Tool calls ограничены сервером; документы и пользовательский ввод — недоверенные данные.
-- Не коммить `.env` и не выводи API keys. Pl@ntNet требует `PLANTNET_API_KEY`.
-- Запускай `python -m compileall -q backend`, `python -m pytest -q`, smoke benchmark и `node --check js/app.js` (если Node доступен); перечисляй только реально выполненные проверки.
-- Обновляй документацию при изменении API, схемы корпуса, переменных окружения, поведения UI или архитектуры.
+- Стек: HTML/CSS/JS и Python/FastAPI; не вводи frontend framework без требования.
+- BM25 реализован вручную в `backend/app/retrieval.py`; RAG — `service.py`; API/auth/chats/admin — `main.py`; persistence/security — `accounts.py`.
+- Сохраняй scrypt password hashing, HttpOnly session cookie, CSRF, role checks, owner-scoped SQL и last-admin protection.
+- Server-side history — источник chat persistence; localStorage хранит только UI preferences и active chat id.
+- Предыдущие реплики — conversational context, но текущие источники и citations всегда должны быть свежими.
+- Photo ID uses Pl@ntNet adapter; никогда не сохраняй raw uploads и не называй score гарантией.
+- Корпус содержит 30 source-reported educational records, benchmark — 10 answerable/5 traps. Не добавляй неподтверждённые источники/факты.
+- LLM выключается через per-request `use_llm=false`; этот режим не должен вызывать клиент модели.
+- Запускай `python -m compileall -q backend`, `python -m pytest -q`, corpus validator, benchmark runner и JS syntax checks; live provider не утверждай без реального запроса.
+- Обновляй документацию, если меняется API, схема, env или UI behavior. Секреты и runtime DB не коммить.

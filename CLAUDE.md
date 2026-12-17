@@ -1,5 +1,5 @@
-# Claude Code — проект «Бестиарий растений»
+# Claude Code — «Бестиарий растений»
 
-Перед любыми изменениями прочитай корневой `AGENTS.md`, `docs/ai/PROJECT_CONTEXT.md`, `docs/ai/WORKFLOW.md` и `docs/ai/DEFINITION_OF_DONE.md`.
+Перед изменениями прочитай `AGENTS.md`, `docs/ai/PROJECT_CONTEXT.md`, `docs/ai/WORKFLOW.md` и `docs/ai/DEFINITION_OF_DONE.md`.
 
-Текущий стек: существующий HTML/CSS/JS frontend + Python/FastAPI backend; BM25, RAG, ограниченный Agentic RAG и API-контракт уже реализованы. Ollama/API LLM и Pl@ntNet включаются локальной `.env` конфигурацией; live-проверка требует соответствующих сервисов/ключей. Учитывай демонстрационный статус corpus, не называй его научно проверенным. Сохраняй архитектуру и интерфейс, обновляй SDD и документацию, запускай реальные тесты и точно сообщай ограничения.
+Текущий стек: HTML/CSS/JS frontend + Python/FastAPI + SQLite. Самостоятельный BM25, RAG/Agentic RAG, переключатель LLM, Pl@ntNet photo-ID adapter, серверные аккаунты/сессии/история и role-checked admin panel реализованы. LLM endpoint и PlantNet key задаются оператором через `.env`. Корпус содержит 30 source-reported учебных документов, benchmark — 10 answerable queries и 5 traps. Сохраняй достоверность источников, owner-scoped history, безопасность cookie/CSRF и актуальность SDD; запускай реальные тесты.

@@ -1,121 +1,129 @@
-(function () {
+(function initAdmin() {
   const $ = (id) => document.getElementById(id);
-  const STORAGE = { users: 'flora-admin-users', plants: 'flora-admin-plants' };
-  const defaults = {
-    users: [
-      { id: 1, name: 'Екатерина Смирнова', login: 'katya_s', role: 'Пользователь', status: 'Активен' },
-      { id: 2, name: 'Алексей Морозов', login: 'alex_m', role: 'Пользователь', status: 'Активен' },
-      { id: 3, name: 'Администратор', login: 'admin', role: 'Администратор', status: 'Активен' }
-    ],
-    plants: [
-      { id: 1, name: 'Венерина мухоловка', extra: 'Dionaea muscipula', description: 'Хищное растение с подвижными ловушками на концах листьев.' },
-      { id: 2, name: 'Росянка', extra: 'Drosera', description: 'Насекомоядное растение, листья которого покрыты клейкими железистыми волосками.' },
-      { id: 3, name: 'Раффлезия', extra: 'Rafflesia', description: 'Род паразитических растений, известный крупными цветками.' }
-    ]
+  if (!$('adminName')) return;
+  let csrfToken = '';
+  let users = [];
+  let plants = [];
+  let chats = [];
+  const dateLabel = (stamp) => stamp ? new Date(stamp * 1000).toLocaleString('ru-RU') : '—';
+  const cell = (row, value) => {
+    const td = document.createElement('td');
+    td.textContent = value == null ? '—' : String(value);
+    row.appendChild(td);
+    return td;
   };
-  const load = (key) => {
-    try {
-      const saved = JSON.parse(localStorage.getItem(STORAGE[key]));
-      return Array.isArray(saved) ? saved : defaults[key].slice();
-    } catch (_) { return defaults[key].slice(); }
-  };
-  let users = load('users');
-  let plants = load('plants');
-  let editing = null;
-  let entityType = 'users';
-
-  function persist() {
-    localStorage.setItem(STORAGE.users, JSON.stringify(users));
-    localStorage.setItem(STORAGE.plants, JSON.stringify(plants));
-    $('statUsers').textContent = users.length;
-    $('statPlants').textContent = plants.length;
-  }
-  function safe(value) {
-    return String(value ?? '').replace(/[&<>"']/g, (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char]));
-  }
-  function renderUsers() {
-    const query = $('userSearch').value.trim().toLowerCase();
-    const filtered = users.filter(u => `${u.name} ${u.login}`.toLowerCase().includes(query));
-    $('userCount').textContent = `${filtered.length} из ${users.length}`;
-    $('usersTable').innerHTML = filtered.map(u => `<tr><td><b>${safe(u.name)}</b></td><td>${safe(u.login)}</td><td>${safe(u.role)}</td><td><span class="table-status ${u.status === 'Активен' ? 'is-active' : 'is-blocked'}">${safe(u.status)}</span></td><td><div class="row-actions"><button data-action="toggle" data-id="${u.id}">${u.status === 'Активен' ? 'Заблокировать' : 'Разблокировать'}</button><button data-action="edit" data-id="${u.id}">Изменить</button><button class="danger-action" data-action="delete" data-id="${u.id}">Удалить</button></div></td></tr>`).join('') || '<tr><td colspan="5" class="empty-table">Пользователи не найдены</td></tr>';
-  }
-  function renderPlants() {
-    const query = $('plantSearch').value.trim().toLowerCase();
-    const filtered = plants.filter(p => `${p.name} ${p.extra} ${p.description}`.toLowerCase().includes(query));
-    $('plantCount').textContent = `${filtered.length} записей`;
-    $('plantGrid').innerHTML = filtered.map(p => `<article class="plant-admin-card"><div class="plant-card-icon">❀</div><div class="plant-card-content"><h3>${safe(p.name)}</h3><em>${safe(p.extra)}</em><p>${safe(p.description)}</p><div class="row-actions"><button data-action="edit" data-id="${p.id}">Изменить</button><button class="danger-action" data-action="delete" data-id="${p.id}">Удалить</button></div></div></article>`).join('') || '<p class="empty-table">Растения не найдены</p>';
-  }
-  function renderChats() {
-    const rows = [
-      ['Растение похоже на те...', '12:04', '2', 'Демонстрационные данные'],
-      ['Трава найдена на поле...', 'Вчера', '1', 'Демонстрационные данные'],
-      ['Листья с зубчатым краем', 'Пн', '0', 'Демонстрационные данные']
-    ];
-    $('chatsTable').innerHTML = rows.map(r => `<tr>${r.map(v => `<td>${safe(v)}</td>`).join('')}</tr>`).join('');
-  }
   function showSection(name) {
-    document.querySelectorAll('.admin-section').forEach(s => s.classList.toggle('active', s.id === `section-${name}`));
-    document.querySelectorAll('.admin-nav a').forEach(a => a.classList.toggle('active', a.dataset.section === name));
-    const titles = { overview: 'Обзор', users: 'Пользователи', plants: 'Каталог растений', chats: 'История чатов', about: 'О проекте' };
+    document.querySelectorAll('.admin-section').forEach(section => section.classList.toggle('active', section.id === `section-${name}`));
+    document.querySelectorAll('.admin-nav a').forEach(link => link.classList.toggle('active', link.dataset.section === name));
+    const titles = { overview: 'Обзор', users: 'Пользователи', plants: 'Корпус растений', chats: 'История чатов' };
     $('pageTitle').textContent = titles[name] || 'Обзор';
     if (location.hash !== `#${name}`) history.replaceState(null, '', `#${name}`);
   }
-  document.querySelectorAll('.admin-nav a').forEach(a => a.addEventListener('click', e => { e.preventDefault(); showSection(a.dataset.section); }));
-  document.querySelectorAll('[data-go]').forEach(b => b.addEventListener('click', () => showSection(b.dataset.go)));
+  document.querySelectorAll('.admin-nav a').forEach(link => link.addEventListener('click', event => {
+    event.preventDefault(); showSection(link.dataset.section);
+  }));
+  document.querySelectorAll('[data-go]').forEach(button => button.addEventListener('click', () => showSection(button.dataset.go)));
+
+  function renderUsers() {
+    const query = $('userSearch').value.trim().toLowerCase();
+    const visible = users.filter(user => `${user.display_name} ${user.username}`.toLowerCase().includes(query));
+    $('userCount').textContent = `${visible.length} из ${users.length}`;
+    const body = $('usersTable'); body.replaceChildren();
+    visible.forEach(user => {
+      const row = document.createElement('tr');
+      cell(row, user.display_name); cell(row, user.username); cell(row, user.role === 'admin' ? 'Администратор' : 'Пользователь');
+      const status = cell(row, user.is_active ? 'Активен' : 'Заблокирован');
+      const actions = document.createElement('td');
+      const toggle = document.createElement('button');
+      toggle.className = 'admin-secondary'; toggle.type = 'button';
+      toggle.textContent = user.is_active ? 'Заблокировать' : 'Разблокировать';
+      toggle.disabled = user.role === 'admin' && user.id === window.currentAdminId;
+      toggle.addEventListener('click', async () => {
+        try {
+          await apiRequest(`/admin/users/${encodeURIComponent(user.id)}`, { method: 'PATCH', body: JSON.stringify({ active: !user.is_active }) }, csrfToken);
+          user.is_active = !user.is_active; renderUsers();
+        } catch (error) { alert(error.message); }
+      });
+      const remove = document.createElement('button');
+      remove.className = 'danger-action'; remove.type = 'button'; remove.textContent = 'Удалить';
+      remove.disabled = user.id === window.currentAdminId;
+      remove.addEventListener('click', async () => {
+        if (!confirm(`Удалить аккаунт ${user.username}? Его чаты и сессии будут удалены.`)) return;
+        try {
+          await apiRequest(`/admin/users/${encodeURIComponent(user.id)}`, { method: 'DELETE' }, csrfToken);
+          users = users.filter(item => item.id !== user.id); renderUsers();
+        } catch (error) { alert(error.message); }
+      });
+      actions.append(toggle, remove); row.appendChild(actions); body.appendChild(row);
+    });
+    if (!visible.length) { const row = document.createElement('tr'); const td = cell(row, 'Пользователи не найдены'); td.colSpan = 5; body.appendChild(row); }
+  }
+
+  function renderPlants() {
+    const query = $('plantSearch').value.trim().toLowerCase();
+    const visible = plants.filter(plant => `${plant.plant_name} ${plant.scientific_name} ${plant.family} ${plant.genus}`.toLowerCase().includes(query));
+    $('plantCount').textContent = `${visible.length} записей`;
+    const body = $('plantTable'); body.replaceChildren();
+    visible.forEach(plant => {
+      const row = document.createElement('tr');
+      cell(row, plant.document_id); cell(row, plant.plant_name); cell(row, plant.scientific_name); cell(row, plant.family);
+      const source = document.createElement('td');
+      if (plant.source_url) {
+        try {
+          const url = new URL(plant.source_url);
+          if (['https:', 'http:'].includes(url.protocol)) {
+            const link = document.createElement('a'); link.href = url.href; link.target = '_blank'; link.rel = 'noopener noreferrer';
+            link.textContent = plant.source_title || 'Первоисточник'; source.appendChild(link);
+          } else source.textContent = plant.source_title || 'Недопустимая ссылка';
+        } catch (_) { source.textContent = plant.source_title || 'Недопустимая ссылка'; }
+      } else source.textContent = plant.source_title || '—';
+      row.appendChild(source); cell(row, plant.record_status); body.appendChild(row);
+    });
+  }
+
+  function renderChats() {
+    const body = $('chatsTable'); body.replaceChildren();
+    chats.forEach(chat => {
+      const row = document.createElement('tr');
+      cell(row, chat.title); cell(row, chat.display_name); cell(row, chat.username); cell(row, chat.message_count); cell(row, dateLabel(chat.updated_at));
+      body.appendChild(row);
+    });
+    if (!chats.length) { const row = document.createElement('tr'); const td = cell(row, 'Сохранённых чатов пока нет'); td.colSpan = 5; body.appendChild(row); }
+  }
+
+  async function loadAll() {
+    const auth = await apiRequest('/auth/me');
+    if (auth.user.role !== 'admin') { location.href = '/'; return; }
+    csrfToken = auth.csrf_token;
+    window.currentAdminId = auth.user.id;
+    $('adminName').textContent = auth.user.display_name;
+    $('adminAvatar').textContent = (auth.user.display_name || 'A').slice(0, 1).toUpperCase();
+
+    const [statsResponse, userResponse, chatResponse, plantResponse] = await Promise.all([
+      apiRequest('/admin/stats'), apiRequest('/admin/users'), apiRequest('/admin/chats'), apiRequest('/admin/plants')
+    ]);
+    const stats = statsResponse.stats;
+    $('statUsers').textContent = stats.users;
+    $('statActive').textContent = stats.active_users;
+    $('statChats').textContent = stats.chats;
+    $('statMessages').textContent = stats.messages;
+    $('corpusStatus').textContent = `${statsResponse.corpus.documents} документов · ${statsResponse.corpus.chunks} фрагментов · BM25`;
+    $('llmStatus').textContent = statsResponse.llm_configured ? 'LLM настроена' : 'LLM выключена';
+    $('llmDetail').textContent = statsResponse.llm_configured ? 'Провайдер настроен. Доступность проверяется при запросе.' : 'В интерфейсе доступен режим BM25; включите провайдера в .env.';
+    $('photoStatus').textContent = statsResponse.identification_configured ? 'Фото-ID настроен' : 'Фото-ID не настроен';
+    $('photoDetail').textContent = statsResponse.identification_configured ? 'Ключ задан. Доступность проверяется при запросе к Pl@ntNet.' : 'Добавьте PLANTNET_API_KEY на backend.';
+    users = userResponse.users || []; plants = plantResponse.plants || []; chats = chatResponse.chats || [];
+    renderUsers(); renderPlants(); renderChats();
+  }
+
   $('userSearch').addEventListener('input', renderUsers);
   $('plantSearch').addEventListener('input', renderPlants);
-
-  function openDialog(type, item) {
-    entityType = type;
-    editing = item ? item.id : null;
-    const isUser = type === 'users';
-    $('dialogEyebrow').textContent = editing ? 'РЕДАКТИРОВАНИЕ' : 'НОВАЯ ЗАПИСЬ';
-    $('dialogTitle').textContent = editing ? 'Изменить запись' : (isUser ? 'Добавить пользователя' : 'Добавить растение');
-    $('fieldNameLabel').firstChild.textContent = isUser ? 'Имя' : 'Название';
-    $('fieldExtraLabel').firstChild.textContent = isUser ? 'Логин' : 'Научное название';
-    $('fieldDescriptionLabel').style.display = isUser ? 'none' : 'block';
-    $('fieldExtraLabel').style.display = 'block';
-    $('fieldName').value = item?.name || '';
-    $('fieldExtra').value = isUser ? (item?.login || '') : (item?.extra || '');
-    $('fieldDescription').value = item?.description || '';
-    $('entityDialog').showModal();
-  }
-  function closeDialog() { $('entityDialog').close(); }
-  $('addUserBtn').addEventListener('click', () => openDialog('users'));
-  $('addPlantBtn').addEventListener('click', () => openDialog('plants'));
-  $('closeDialog').addEventListener('click', closeDialog);
-  $('cancelDialog').addEventListener('click', closeDialog);
-  $('entityForm').addEventListener('submit', e => {
-    e.preventDefault();
-    const name = $('fieldName').value.trim();
-    const extra = $('fieldExtra').value.trim();
-    if (!name || !extra) return;
-    const collection = entityType === 'users' ? users : plants;
-    if (entityType === 'users' && collection.some(u => u.login.toLowerCase() === extra.toLowerCase() && u.id !== editing)) {
-      alert('Пользователь с таким логином уже существует.'); return;
-    }
-    if (editing) {
-      const item = collection.find(x => x.id === editing);
-      Object.assign(item, entityType === 'users' ? { name, login: extra } : { name, extra, description: $('fieldDescription').value.trim() });
-    } else {
-      const id = Math.max(0, ...collection.map(x => x.id)) + 1;
-      collection.push(entityType === 'users' ? { id, name, login: extra, role: 'Пользователь', status: 'Активен' } : { id, name, extra, description: $('fieldDescription').value.trim() });
-    }
-    persist(); renderUsers(); renderPlants(); closeDialog();
+  $('adminLogout').addEventListener('click', async () => {
+    try { await apiRequest('/auth/logout', { method: 'POST' }, csrfToken); } catch (_) { }
+    location.href = '/login.html';
   });
-  $('usersTable').addEventListener('click', e => {
-    const btn = e.target.closest('button[data-action]'); if (!btn) return;
-    const item = users.find(u => u.id === Number(btn.dataset.id)); if (!item) return;
-    if (btn.dataset.action === 'edit') openDialog('users', item);
-    if (btn.dataset.action === 'toggle') { item.status = item.status === 'Активен' ? 'Заблокирован' : 'Активен'; persist(); renderUsers(); }
-    if (btn.dataset.action === 'delete' && confirm(`Удалить пользователя «${item.name}»?`)) { users = users.filter(u => u.id !== item.id); persist(); renderUsers(); }
+  loadAll().catch(error => {
+    if (error.status !== 401) alert(`Не удалось загрузить административные данные: ${error.message}`);
   });
-  $('plantGrid').addEventListener('click', e => {
-    const btn = e.target.closest('button[data-action]'); if (!btn) return;
-    const item = plants.find(p => p.id === Number(btn.dataset.id)); if (!item) return;
-    if (btn.dataset.action === 'edit') openDialog('plants', item);
-    if (btn.dataset.action === 'delete' && confirm(`Удалить растение «${item.name}»?`)) { plants = plants.filter(p => p.id !== item.id); persist(); renderPlants(); }
-  });
-  persist(); renderUsers(); renderPlants(); renderChats();
   showSection(location.hash.slice(1) || 'overview');
 })();

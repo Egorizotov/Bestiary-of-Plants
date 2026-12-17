@@ -1,0 +1,312 @@
+{
+  "benchmark_version": "course-benchmark-1.0",
+  "retrieval": "standalone_bm25",
+  "corpus": {
+    "documents": 30,
+    "chunks": 30,
+    "indexed_chunks": 30,
+    "indexed_terms": 612,
+    "average_chunk_length": 34.0,
+    "k1": 1.2,
+    "b": 0.75
+  },
+  "documents": 30,
+  "queries": 15,
+  "answerable_queries": 10,
+  "trap_queries": 5,
+  "relevance_annotation_status": "draft_relevance_labels_require_team_confirmation",
+  "annotation_note": "Релевантные document_id и эталонные ответы предложены по содержанию корпуса при подготовке учебного набора; перед защитой команда должна подтвердить разметку и эталонные формулировки.",
+  "k": 5,
+  "recall_at_5": 1.0,
+  "precision_at_5": 0.6,
+  "mrr_at_5": 1.0,
+  "answer_accuracy": null,
+  "answer_accuracy_status": "not_measured_no_live_llm_or_human_grading",
+  "correct_abstention_rate": 1.0,
+  "notes": [
+    "Для каждого из 10 ответных запросов заданы 3 черновых релевантных ID; разметка требует подтверждения команды.",
+    "Пять trap-запросов не должны получать содержательный ответ из корпуса.",
+    "Answer accuracy намеренно не рассчитывается: генеративная модель отключена в benchmark, а ручная оценка ответов не проводилась.",
+    "BM25 scores являются сигналами ранжирования, а не вероятностями корректности."
+  ],
+  "cases": [
+    {
+      "query_id": "Q01",
+      "query": "хищные растения насекомые фотосинтез азот бедная почва",
+      "type": "answerable",
+      "ranked_doc_ids": [
+        "D03",
+        "D01",
+        "D02",
+        "D13",
+        "D15"
+      ],
+      "expected_doc_ids": [
+        "D01",
+        "D02",
+        "D03"
+      ],
+      "recall_at_5": 1.0,
+      "precision_at_5": 0.6,
+      "reciprocal_rank_at_5": 1.0,
+      "expected_answer": "Пойманная добыча дополняет питание, прежде всего помогает получить дефицитные минеральные элементы. Она не заменяет фотосинтез: зелёные хищные растения продолжают самостоятельно производить органические вещества.",
+      "answer_accuracy": null,
+      "answer_accuracy_note": "Not measured: this benchmark disables the LLM and does not include independent human grading."
+    },
+    {
+      "query_id": "Q02",
+      "query": "Dionaea muscipula чувствительные триггерные волоски два касания",
+      "type": "answerable",
+      "ranked_doc_ids": [
+        "D05",
+        "D04",
+        "D06",
+        "D14"
+      ],
+      "expected_doc_ids": [
+        "D04",
+        "D05",
+        "D06"
+      ],
+      "recall_at_5": 1.0,
+      "precision_at_5": 0.6,
+      "reciprocal_rank_at_5": 1.0,
+      "expected_answer": "Ловушка реагирует на повторные касания чувствительных триггерных волосков за короткий промежуток времени: должны быть затронуты два волоска или один волосок повторно.",
+      "answer_accuracy": null,
+      "answer_accuracy_note": "Not measured: this benchmark disables the LLM and does not include independent human grading."
+    },
+    {
+      "query_id": "Q03",
+      "query": "Drosera росянка липкая слизь щупальца насекомое",
+      "type": "answerable",
+      "ranked_doc_ids": [
+        "D08",
+        "D07",
+        "D09",
+        "D18",
+        "D11"
+      ],
+      "expected_doc_ids": [
+        "D07",
+        "D08",
+        "D09"
+      ],
+      "recall_at_5": 1.0,
+      "precision_at_5": 0.6,
+      "reciprocal_rank_at_5": 1.0,
+      "expected_answer": "На кончиках щупалец находятся капли клейкой слизи. Добыча прилипает; часть щупалец может изгибаться к ней, после чего растение переваривает её ферментами.",
+      "answer_accuracy": null,
+      "answer_accuracy_note": "Not measured: this benchmark disables the LLM and does not include independent human grading."
+    },
+    {
+      "query_id": "Q04",
+      "query": "Nepenthes кувшин нектар восковый слой пищеварительная жидкость",
+      "type": "answerable",
+      "ranked_doc_ids": [
+        "D10",
+        "D12",
+        "D11",
+        "D24",
+        "D18"
+      ],
+      "expected_doc_ids": [
+        "D10",
+        "D11",
+        "D12"
+      ],
+      "recall_at_5": 1.0,
+      "precision_at_5": 0.6,
+      "reciprocal_rank_at_5": 1.0,
+      "expected_answer": "Насекомое привлекается нектаром и окраской, соскальзывает через скользкий край в кувшин; восковые/специальные внутренние поверхности мешают выбраться, а жидкость участвует в переваривании.",
+      "answer_accuracy": null,
+      "answer_accuracy_note": "Not measured: this benchmark disables the LLM and does not include independent human grading."
+    },
+    {
+      "query_id": "Q05",
+      "query": "дождевая дистиллированная вода полив минеральная влажный низкопитательный субстрат",
+      "type": "answerable",
+      "ranked_doc_ids": [
+        "D13",
+        "D14",
+        "D28",
+        "D15",
+        "D19"
+      ],
+      "expected_doc_ids": [
+        "D13",
+        "D14",
+        "D15"
+      ],
+      "recall_at_5": 1.0,
+      "precision_at_5": 0.6,
+      "reciprocal_rank_at_5": 1.0,
+      "expected_answer": "Для многих хищных растений используют дождевую или дистиллированную воду, влажный кислый и бедный питательными веществами субстрат. Водопроводная/минеральная вода и обычная садовая земля часто не подходят.",
+      "answer_accuracy": null,
+      "answer_accuracy_note": "Not measured: this benchmark disables the LLM and does not include independent human grading."
+    },
+    {
+      "query_id": "Q06",
+      "query": "Sarracenia трубчатый кувшин болото влажное местообитание",
+      "type": "answerable",
+      "ranked_doc_ids": [
+        "D17",
+        "D16",
+        "D10",
+        "D11",
+        "D18"
+      ],
+      "expected_doc_ids": [
+        "D16",
+        "D17",
+        "D18"
+      ],
+      "recall_at_5": 1.0,
+      "precision_at_5": 0.6,
+      "reciprocal_rank_at_5": 1.0,
+      "expected_answer": "Листья саррацении образуют трубчатые кувшины, в которые добыча соскальзывает и переваривается. Представители рода связаны с влажными болотистыми местообитаниями; условия выращивания зависят от вида.",
+      "answer_accuracy": null,
+      "answer_accuracy_note": "Not measured: this benchmark disables the LLM and does not include independent human grading."
+    },
+    {
+      "query_id": "Q07",
+      "query": "Cephalotus Западная Австралия кувшин крышечка прозрачные окна",
+      "type": "answerable",
+      "ranked_doc_ids": [
+        "D21",
+        "D19",
+        "D10",
+        "D20",
+        "D11"
+      ],
+      "expected_doc_ids": [
+        "D19",
+        "D20",
+        "D21"
+      ],
+      "recall_at_5": 1.0,
+      "precision_at_5": 0.6,
+      "reciprocal_rank_at_5": 1.0,
+      "expected_answer": "Цефалот встречается на юго-западе Западной Австралии, в песчаных влажных местах у болот и ручьёв. Его небольшие кувшины имеют крышечку с полупрозрачными окнами, затрудняющими побег добычи.",
+      "answer_accuracy": null,
+      "answer_accuracy_note": "Not measured: this benchmark disables the LLM and does not include independent human grading."
+    },
+    {
+      "query_id": "Q08",
+      "query": "Darlingtonia californica кобровая лилия капюшон клыки реки болота",
+      "type": "answerable",
+      "ranked_doc_ids": [
+        "D23",
+        "D22",
+        "D24",
+        "D18"
+      ],
+      "expected_doc_ids": [
+        "D22",
+        "D23",
+        "D24"
+      ],
+      "recall_at_5": 1.0,
+      "precision_at_5": 0.6,
+      "reciprocal_rank_at_5": 1.0,
+      "expected_answer": "Вид встречается на берегах рек и болотах северной Калифорнии и южного Орегона. Название связано с крупным капюшоном и выступами, похожими на клыки; ловушка относится к трубчатым ловушкам-провалам.",
+      "answer_accuracy": null,
+      "answer_accuracy_note": "Not measured: this benchmark disables the LLM and does not include independent human grading."
+    },
+    {
+      "query_id": "Q09",
+      "query": "Utricularia Aldrovanda пузырьковая захлопывающаяся ловушка вода",
+      "type": "answerable",
+      "ranked_doc_ids": [
+        "D25",
+        "D27",
+        "D26",
+        "D13",
+        "D14"
+      ],
+      "expected_doc_ids": [
+        "D25",
+        "D26",
+        "D27"
+      ],
+      "recall_at_5": 1.0,
+      "precision_at_5": 0.6,
+      "reciprocal_rank_at_5": 1.0,
+      "expected_answer": "У пузырчатки добыча засасывается в пузырьковую ловушку за счёт перепада давления после открытия клапана. Альдрованда использует подвижную захлопывающуюся ловушку; это другой механизм.",
+      "answer_accuracy": null,
+      "answer_accuracy_note": "Not measured: this benchmark disables the LLM and does not include independent human grading."
+    },
+    {
+      "query_id": "Q10",
+      "query": "Nepenthes яркий рассеянный свет влажность сфагнум перлит комнатное выращивание",
+      "type": "answerable",
+      "ranked_doc_ids": [
+        "D28",
+        "D29",
+        "D30",
+        "D12",
+        "D15"
+      ],
+      "expected_doc_ids": [
+        "D28",
+        "D29",
+        "D30"
+      ],
+      "recall_at_5": 1.0,
+      "precision_at_5": 0.6,
+      "reciprocal_rank_at_5": 1.0,
+      "expected_answer": "Для комнатного непентеса нужны яркий рассеянный свет, повышенная влажность, постоянно слегка влажный субстрат и аэрируемая смесь на основе сфагнума с рыхлящими компонентами. Температурный режим зависит от вида.",
+      "answer_accuracy": null,
+      "answer_accuracy_note": "Not measured: this benchmark disables the LLM and does not include independent human grading."
+    },
+    {
+      "query_id": "T01",
+      "query": "Какова температура прорастания семян тюльпана сорта Apeldoorn?",
+      "type": "trap",
+      "ranked_doc_ids": [],
+      "expected_doc_ids": [],
+      "abstention_correct": true,
+      "abstention_method": "service_insufficient_data_status",
+      "answer_accuracy": null
+    },
+    {
+      "query_id": "T02",
+      "query": "Какова толщина коры дуба Quercus robur возрастом сорок лет?",
+      "type": "trap",
+      "ranked_doc_ids": [],
+      "expected_doc_ids": [],
+      "abstention_correct": true,
+      "abstention_method": "service_insufficient_data_status",
+      "answer_accuracy": null
+    },
+    {
+      "query_id": "T03",
+      "query": "Пересадка Phalaenopsis: нужен ли прозрачный горшок?",
+      "type": "trap",
+      "ranked_doc_ids": [],
+      "expected_doc_ids": [],
+      "abstention_correct": true,
+      "abstention_method": "service_insufficient_data_status",
+      "answer_accuracy": null
+    },
+    {
+      "query_id": "T04",
+      "query": "Mammillaria ареолы колючки период цветения",
+      "type": "trap",
+      "ranked_doc_ids": [],
+      "expected_doc_ids": [],
+      "abstention_correct": true,
+      "abstention_method": "service_insufficient_data_status",
+      "answer_accuracy": null
+    },
+    {
+      "query_id": "T05",
+      "query": "Phyllostachys edulis средняя высота взрослого бамбука",
+      "type": "trap",
+      "ranked_doc_ids": [],
+      "expected_doc_ids": [],
+      "abstention_correct": true,
+      "abstention_method": "service_insufficient_data_status",
+      "answer_accuracy": null
+    }
+  ]
+}

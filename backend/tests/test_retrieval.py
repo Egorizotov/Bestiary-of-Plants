@@ -62,3 +62,12 @@ def test_corpus_loader_rejects_non_object_jsonl_record(tmp_path):
     path.write_text('["not", "an", "object"]\n', encoding="utf-8")
     with pytest.raises(ValueError, match="JSON object"):
         load_corpus(path)
+
+
+def test_tokenizer_filters_function_words_but_keeps_content_words():
+    assert tokens("в на и для Drosera росянка") == ["drosera", "росянка"]
+
+
+def test_tokenizer_filters_inflected_anaphoric_pronouns():
+    assert tokens("её нее неё ей ему ней нему ними") == []
+    assert tokens("А какой у неё ареал?")[-1] == "ареал"

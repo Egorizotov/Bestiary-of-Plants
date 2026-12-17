@@ -26,3 +26,8 @@ def test_remote_openai_compatible_server_still_requires_api_key(monkeypatch):
 def test_relative_database_path_is_rooted_at_project(monkeypatch):
     monkeypatch.setenv("SQLITE_DB_PATH", "data/bestiary.db")
     assert Settings.from_env().sqlite_db_path == (PROJECT_ROOT / "data" / "bestiary.db").resolve()
+
+
+def test_default_context_budget_is_compatible_with_low_ram_setup(monkeypatch):
+    monkeypatch.delenv("MAX_CONTEXT_CHARS", raising=False)
+    assert Settings.from_env().max_context_chars == 12000

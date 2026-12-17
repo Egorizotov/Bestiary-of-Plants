@@ -34,11 +34,9 @@
     <ul class="chat-list" id="chatList"></ul>
 
     <div class="sidebar-foot">
-      <a href="admin.html" class="user-link" style="margin-bottom:10px"><span class="avatar">⚙</span><span>Панель администратора</span></a>
-      <a href="login.html" class="user-link">
-        <span class="avatar">Г</span>
-        <span>Войти / Регистрация</span>
-      </a>
+      <a href="admin.html" id="adminLink" class="user-link" style="margin-bottom:10px" hidden><span class="avatar">⚙</span><span>Панель администратора</span></a>
+      <div class="user-link account-link"><span class="avatar" id="currentUserAvatar">П</span><span id="currentUserName">Профиль</span></div>
+      <button type="button" class="user-link logout-link" id="logoutBtn"><span class="avatar">↪</span><span>Выйти</span></button>
     </div>
   </aside>
 
@@ -46,7 +44,6 @@
   <main class="chat-main">
     <div class="messages" id="messages" aria-live="polite" aria-relevant="additions"></div>
 
-    <div class="chat-demo-notice">Демонстрационный чат · ответы формируются по шаблону, ИИ-поиск пока не подключён</div>
     <form class="composer" id="composerForm" autocomplete="off">
       <div class="composer-inner">
         <div class="photo-panel" id="photoPanel" hidden>
@@ -76,7 +73,10 @@
           </svg>
         </button>
       </div>
-      <div class="service-status" id="serviceStatus" role="status">Подключение к базе знаний…</div>
+      <div class="composer-options">
+        <label class="mode-switch"><input type="checkbox" id="llmToggle"><span id="llmModeText">Нейросеть не подключена</span></label>
+        <span class="service-status" id="serviceStatus" role="status">Подключение к базе знаний…</span>
+      </div>
     </form>
   </main>
 

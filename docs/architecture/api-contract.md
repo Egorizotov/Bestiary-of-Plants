@@ -1,139 +1,130 @@
-# API-контракт (реализован)
+# API-контракт — версия 2.0
 
 **Base URL локально:** `http://127.0.0.1:8000`  
-**Префикс API:** `/api/v1`  
-**Формат:** JSON UTF-8, кроме multipart upload для изображения.
+**Префикс:** `/api/v1`  
+**Формат:** JSON UTF-8; изображение передаётся multipart/form-data.
 
-## 1. Общие соглашения
+## 1. Общие правила
 
-- API key LLM и PlantNet хранится только в `.env` backend.
-- `document_id` стабилен в пределах корпуса; `chunk_id` имеет вид `<document_id>#chunk-NNN`.
-- `source_ref` (`S1`, `S2`, …) назначается backend для цитирования внутри текущего ответа.
-- `source_url` может быть `null`; frontend не создаёт ссылки самостоятельно.
-- `score` BM25 — ранжирующая величина, не вероятность.
+- Frontend и API по умолчанию работают с одного origin.
+- Auth endpoints создают HttpOnly cookie `bestiary_session` (имя настраивается). Cookie не читается JavaScript.
+- `GET /auth/me` возвращает пользовательский профиль и CSRF token. Для POST/PATCH/DELETE frontend передаёт `X-CSRF-Token`.
+- Роль и owner ID никогда не принимаются из браузера: backend читает их из проверенной сессии.
+- LLM/Pl@ntNet keys хранятся только в backend `.env`.
+- `score` BM25 — ranking signal, не вероятность. `GET /` отдаёт приложение только аутентифицированной сессии; unauthenticated запрос перенаправляется на `/login.html`. `/admin.html` дополнительно проверяет роль `admin`. Страницы приложения отдаются с `Cache-Control: no-store`.
 
-## 2. Health — `GET /api/v1/health`
+## 2. Public endpoints
 
-Возвращает состояние сервиса и размеры корпуса.
+### `GET /health`
+
+Состояние сервиса, version, corpus stats и отметка SQLite account store.
+
+### `GET /config`
+
+Публичные feature flags: `llm_configured`, `llm_provider`, `llm_model` (если configured), agentic limits, `identification_configured`, provider label, retrieval method, corpus stats и flags `authentication_enabled`/`server_chat_history`. Флаги `*_configured` означают наличие конфигурации, а не проверенную доступность провайдера. Секреты не возвращаются.
+
+### `GET /search?q=...&limit=5`
+
+Публичный диагностический поиск BM25. `q`: 1–1000 символов, `limit`: 1–10. Возвращает `document_id`, `chunk_id`, title/scientific name, snippet, source metadata, `record_status` и score.
+
+### `GET /plants/{document_id}`
+
+Публичная source-backed карточка. `404 PLANT_NOT_FOUND`, если записи нет.
+
+## 3. Authentication endpoints
+
+### `POST /auth/register`
+
+```json
+{"username":"botanist","password":"Strong_password_123","display_name":"Plant Lover"}
+```
+
+Успех: `{ "user": {...}, "csrf_token": "..." }` + session cookie. Username: 3–32 латинских букв/цифр/`_.-`; password: 10–128; display name: 2–60. Повторный username: `409`; rate limit: `429`.
+
+### `POST /auth/login`
+
+```json
+{"username":"botanist","password":"Strong_password_123"}
+```
+
+Успех: user, csrf token и новая session cookie. Неверные credentials/неактивный user: `401`.
+
+### `GET /auth/me`
+
+Требует session cookie. Возвращает `{ "user": {"id", "username", "display_name", "role", "is_active"}, "csrf_token": "..." }`.
+
+### `POST /auth/logout`
+
+Требует session + `X-CSRF-Token`; удаляет серверную session и очищает cookie.
+
+## 4. Server-side chats
+
+Все chat endpoints требуют аутентификацию. Мутации — также CSRF.
+
+| Method | Path | Назначение |
+|---|---|---|
+| GET | `/chats` | Список собственных чатов и message counts |
+| POST | `/chats` | Создать чат; body `{"title":"Новый чат"}` |
+| GET | `/chats/{chat_id}` | Получить чат и полную историю сообщений |
+| PATCH | `/chats/{chat_id}` | Переименовать; body `{"title":"..."}` |
+| DELETE | `/chats/{chat_id}` | Удалить свой чат и сообщения |
+| POST | `/chats/{chat_id}/messages` | Добавить вопрос, выполнить BM25/RAG, сохранить exchange |
+| POST | `/chats/{chat_id}/identify` | Идентифицировать фото и сохранить result event |
+
+Пример сообщения:
 
 ```json
 {
-  "status": "ok",
-  "service": "bestiary-of-plants",
-  "corpus": {
-    "documents": 4,
-    "chunks": 4,
-    "indexed_chunks": 4,
-    "indexed_terms": 189,
-    "average_chunk_length": 63.5,
-    "k1": 1.2,
-    "b": 0.75
-  }
+  "query":"Как венерина мухоловка захватывает добычу?",
+  "limit":5,
+  "agentic":null,
+  "use_llm":true
 }
 ```
 
-Числа выше — пример для текущего seed-корпуса; после изменения данных они изменятся.
+`use_llm=false` отключает вызов модели именно для этого сообщения. `agentic` переопределяет общую конфигурацию на запрос; backend сохраняет hard caps tool calls/context. При LLM-off результат имеет `generation_mode=retrieval_only`.
 
-## 3. Public config — `GET /api/v1/config`
+`GET /chats/{id}` возвращает `chat.messages[]`, где каждый элемент содержит `id`, `role`, `kind`, `content`, `payload` и `created_at`. Assistant `payload` содержит текущие source refs, retrieval metadata или image candidates. До 8 owner-scoped реплик могут передаваться модели только при распознанном уточнении с местоимением; новая самостоятельная тема не наследует историю. Без прямых совпадений или найденной предыдущей темы уточнение получает `insufficient_data`. Citation refs для нового ответа выдаются заново; неизвестная ссылка вида `[S999]` вызывает fallback. API-схема не изменена.
 
-Показывает frontend только публичные флаги: `llm_configured`, `llm_provider`, модель (только если LLM включена), `agentic_enabled`, лимиты инструментов/контекста, `identification_configured`, retrieval method и статистику корпуса. Секреты и API keys не возвращаются.
+Чужой или несуществующий chat id возвращает одинаковый `404 CHAT_NOT_FOUND`, чтобы не раскрывать наличие чужого ресурса.
 
-## 4. BM25 Search — `GET /api/v1/search`
+## 5. Image identification
 
-| Query | Тип | Обязателен | Диапазон |
-|---|---|---|---|
-| `q` | string | да | 1–1000 символов, не пустой после trim |
-| `limit` | integer | нет | 1–10, default 5 |
+### `POST /chats/{chat_id}/identify`
 
-```http
-GET /api/v1/search?q=венерина%20мухоловка&limit=5
-```
+Multipart form: поле `image` (JPEG/PNG), поле `organ` (`auto|leaf|flower|fruit|bark`). Требует session, CSRF и ownership chat. Backend проверяет content type, magic bytes и размер (default 10 MiB), отправляет Pl@ntNet и сохраняет только candidates/result event; raw image не сохраняется.
 
-Успешный ответ: `{ "query": "...", "method": "bm25", "results": [...] }`. У результата есть `document_id`, `chunk_id`, `title`, `scientific_name`, `snippet`, `source_title`, `source_url`, `record_status`, `score`.
+Ответ: `{ "chat": {...}, "result": {"status":"identified|no_match", "provider":"Pl@ntNet", "candidates":[...] } }`. Ответ Pl@ntNet HTTP 404 означает `no_match`, а не сбой сервера. Каждый аккаунт ограничен 20 запросами идентификации в час; при превышении возвращается `429 IDENTIFICATION_RATE_LIMITED`.
 
-## 5. Ask / RAG — `POST /api/v1/ask`
+### `POST /identify`
 
-Тело запроса:
+Совместимый защищённый endpoint без сохранения события в чат; использует те же auth/CSRF/file rules.
 
-```json
-{
-  "query": "Венерина мухоловка ловушка створки",
-  "limit": 5,
-  "agentic": true
-}
-```
+## 6. Administrator endpoints
 
-`query`: 1–1000 символов; `limit`: 1–10; `agentic`: необязательный bool, если отсутствует — используется `AGENTIC_ENABLED`.
+Каждый endpoint требует валидную сессию с ролью `admin`:
 
-Успешный ответ:
+| Method | Path | Назначение |
+|---|---|---|
+| GET | `/admin/stats` | Счётчики пользователей/чатов/сообщений, corpus и provider flags |
+| GET | `/admin/users` | Список аккаунтов без password/session hashes |
+| PATCH | `/admin/users/{user_id}` | Блокировка/разблокировка; body `{"active":false}` |
+| DELETE | `/admin/users/{user_id}` | Удаление аккаунта и его данных |
+| GET | `/admin/chats?limit=100` | Только chat metadata, не тексты |
+| GET | `/admin/plants?q=` | Source-backed записи корпуса |
 
-```json
-{
-  "query": "...",
-  "answer": "... [S1]",
-  "status": "answered",
-  "generation_mode": "rag",
-  "sources": [
-    {
-      "source_ref": "S1",
-      "chunk_id": "plant-example#chunk-001",
-      "document_id": "plant-example",
-      "title": "Название растения",
-      "scientific_name": null,
-      "source_title": "Название источника",
-      "source_url": null,
-      "snippet": "...",
-      "score": 1.23,
-      "record_status": "reviewed"
-    }
-  ],
-  "retrieval": {
-    "method": "bm25",
-    "initial_results": 1,
-    "total_context_chunks": 1,
-    "tool_calls": 0,
-    "max_tool_calls": 5
-  }
-}
-```
+Последнего активного администратора нельзя заблокировать или удалить (`409 LAST_ADMIN`). Блокировка пользователя отзывает все его сессии. Самостоятельная блокировка/удаление собственной учётной записи администратора запрещена.
 
-`generation_mode`: `rag`, `agentic_rag`, `retrieval_only` или `none`. `status`: `answered` или `insufficient_data`. При отсутствии LLM система показывает найденные выдержки с `generation_mode=retrieval_only` — это не генеративный ответ. При отсутствии контекста возвращается честное сообщение, пустые `sources` и `status=insufficient_data`.
+## 7. Error codes
 
-## 6. Plant profile — `GET /api/v1/plants/{document_id}`
+Ошибки оформляются через `detail.code` и `detail.message`. Основные значения: `AUTH_REQUIRED`, `INVALID_CREDENTIALS`, `CSRF_VALIDATION_FAILED`, `RATE_LIMITED`, `ADMIN_REQUIRED`, `CHAT_NOT_FOUND`, `LAST_ADMIN`, `UNSUPPORTED_IMAGE`, `INVALID_IMAGE_CONTENT`, `IMAGE_TOO_LARGE`, `IDENTIFICATION_NOT_CONFIGURED`, `IDENTIFICATION_QUOTA_EXCEEDED`, `IDENTIFICATION_PROVIDER_UNAVAILABLE`, `IDENTIFICATION_PROVIDER_ERROR`, `IDENTIFICATION_RATE_LIMITED`, `INVALID_IDENTIFICATION_RESPONSE`, `INSUFFICIENT_DATA`.
 
-Возвращает исходную запись по стабильному ID. `404` с кодом `PLANT_NOT_FOUND`, если записи нет.
+Основные HTTP статусы: `400` invalid input, `401` auth, `403` CSRF/role, `404` resource missing/not owned, `409` duplicate username/last admin, `413` image too large, `415` wrong file type, `422` Pydantic validation, `429` local/provider quota, `502` provider failure, `503` missing provider configuration.
 
-## 7. Image identification — `POST /api/v1/identify`
+## 8. LLM configuration
 
-`multipart/form-data`, поле `image` обязательно; query-параметр `organ` допускает `auto|leaf|flower|fruit|bark|habit`.
+`LLM_PROVIDER=none|ollama|openai_compatible`. Endpoint задаётся только сервером. В браузере не принимается произвольный model URL. Модель может делать tool calls только к двум allowlisted tools; максимум 10 tool calls на запрос.
 
-Поддерживаются JPEG и PNG, до 10 МБ по умолчанию. Ответ содержит `status=identified|no_match`, сообщение о предварительном характере результата, `candidates[]` (`scientific_name`, `common_names`, `score`) и `provider=Pl@ntNet`. Score — показатель внешнего сервиса, не гарантия правильности. Endpoint возвращает `503 IDENTIFICATION_NOT_CONFIGURED`, если отсутствует `PLANTNET_API_KEY`.
+## 9. Deployment
 
-## 8. Ошибки
-
-FastAPI возвращает стандартный формат `detail`; для прикладных ошибок в `detail` содержатся `code` и `message`. Основные статусы:
-
-- `400` — некорректный файл/пустое изображение;
-- `413` — превышен размер файла;
-- `415` — неподдерживаемый MIME type или сигнатура содержимого не соответствует JPEG/PNG;
-- `422` — ошибка валидации query/body;
-- `404` — карточка не найдена;
-- `502` — внешний сервис распознавания недоступен/вернул ошибку;
-- `503` — фотоидентификация не настроена.
-
-Stack trace, секреты и тело ошибки провайдера пользователю не передаются.
-
-## 9. LLM provider settings
-
-Выбор провайдера выполняется backend конфигурацией, а не произвольным URL из браузера:
-
-- `LLM_PROVIDER=none` — BM25 и выдержки без LLM;
-- `LLM_PROVIDER=ollama` — OpenAI-compatible endpoint Ollama, обычно `http://localhost:11434/v1`;
-- `LLM_PROVIDER=openai_compatible` — любой endpoint с `/v1/chat/completions`; для удалённых endpoint нужен API key, для loopback `localhost`/`127.0.0.1`/`::1` ключ можно оставить пустым (llama.cpp, KoboldCpp).
-
-Вызовы tools делаются только из allowlist backend. Максимум 10 вызовов на запрос.
-
-
-## 10. Deployment boundary
-
-Текущая версия рассчитана на локальный или контролируемый запуск. API не содержит полноценной пользовательской аутентификации, rate limiting и server-side authorization. Не публикуйте backend в открытый интернет без отдельного hardening-этапа.
+Для HTTPS production включить `AUTH_COOKIE_SECURE=true`; задавать точные CORS origins, если frontend отделён от API. Защищать `data/app.sqlite3` и backups. Не публиковать inference/Pl@ntNet secrets.

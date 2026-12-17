@@ -58,4 +58,4 @@
 Не утверждай, что tool calling конкретной модели проверен, пока не выполнен живой запрос с этой моделью.
 ```
 
-Текущий backend: FastAPI + BM25 from scratch + RAG; LLM providers: `none`, `ollama`, `openai_compatible`; photo identification: Pl@ntNet API (ключ обязателен). Векторный/гибридный поиск, auth и обучение vision-модели не реализованы.
+Текущий backend: FastAPI + BM25 from scratch + RAG; LLM providers: `none`, `ollama`, `openai_compatible`; photo identification: Pl@ntNet REST API (ключ обязателен). Реализованы регистрация/вход, scrypt password hashes, HttpOnly sessions, CSRF, rate limits и owner-scoped SQLite chat history. Векторный/гибридный retrieval и обучение собственной vision-модели не входят в текущую архитектуру: распознавание растений выполняет внешний специализированный Pl@ntNet API.

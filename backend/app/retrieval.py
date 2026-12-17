@@ -8,11 +8,23 @@ from typing import Any, Iterable
 
 # Keep Cyrillic and Latin names, digits and underscore; punctuation is a separator.
 TOKEN_RE = re.compile(r"[\w]+", flags=re.UNICODE)
+# Small explicit function-word list: these terms carry little topical meaning
+# and, when retained in a small corpus, can create false-positive matches.
+STOP_WORDS = frozenset("""
+а без более бы был была были было быть в вам вас весь во вот все
+всего всех вы где да даже для до его ее её ему ей если есть ещё же за здесь и
+из или им их к как ко когда кто ли либо мне мой мы на над надо наш
+не него нее неё ней нем нём нему ними ни них но ну о об однако он она они оно от по под при
+с со так такой там те тем то того тоже той только том ты у уже что
+чтобы эта эти это я после the a an and are as at be by for from in is it of
+on or that the to was were with
+""".split())
 
 
 def tokens(text: str) -> list[str]:
-    """Lowercase/tokenize text. No stop-word removal or lemmatization by default."""
-    return TOKEN_RE.findall((text or "").lower())
+    """Lowercase Unicode tokenization with light stop-word removal; no stemming."""
+    return [word for word in TOKEN_RE.findall((text or "").lower())
+            if word not in STOP_WORDS]
 
 
 class BM25Index:

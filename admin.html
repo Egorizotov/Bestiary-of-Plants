@@ -3,88 +3,62 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="description" content="Демонстрационная панель администратора проекта Flora — Бестиарий растений">
+  <meta name="api-base-url" content="">
+  <meta name="description" content="Административная панель Бестиария растений">
   <title>Администрирование — Flora</title>
   <link rel="stylesheet" href="css/style.css">
-  <script>
-    (function () {
-      var theme = localStorage.getItem('flora-theme') || 'light';
-      document.documentElement.setAttribute('data-theme', theme);
-    })();
-  </script>
+  <script>document.documentElement.setAttribute('data-theme', localStorage.getItem('flora-theme') || 'light');</script>
 </head>
 <body class="admin-body">
   <div class="admin-shell">
     <aside class="admin-sidebar">
-      <a class="admin-brand" href="index.html"><span>🌿</span><span>Flora</span></a>
-      <div class="admin-role"><span class="admin-role-dot"></span> Демонстрационный режим</div>
+      <a class="admin-brand" href="/"><span>🌿</span><span>Flora</span></a>
+      <div class="admin-role"><span class="admin-role-dot"></span> Администратор</div>
       <nav class="admin-nav" aria-label="Разделы панели">
         <a class="active" href="#overview" data-section="overview">▦ Обзор</a>
         <a href="#users" data-section="users">♙ Пользователи</a>
-        <a href="#plants" data-section="plants">❀ Каталог растений</a>
+        <a href="#plants" data-section="plants">❀ Корпус растений</a>
         <a href="#chats" data-section="chats">▤ История чатов</a>
-        <a href="#about" data-section="about">ⓘ О проекте</a>
       </nav>
       <div class="admin-sidebar-bottom">
-        <a href="index.html">← Вернуться в чат</a>
+        <a href="/">← Вернуться в чат</a>
         <button class="theme-toggle" id="themeToggle" title="Сменить тему" aria-label="Сменить тему">🌙</button>
       </div>
     </aside>
-
     <main class="admin-main">
       <header class="admin-topbar">
         <div><p class="admin-eyebrow">FLORA / ADMIN</p><h1 id="pageTitle">Обзор</h1></div>
-        <div class="admin-profile"><span class="admin-avatar">А</span><span><b>Администратор</b><small>Локальный прототип</small></span></div>
+        <div class="admin-profile"><span class="admin-avatar" id="adminAvatar">А</span><span><b id="adminName">Администратор</b><small>Защищённая серверная панель</small></span><button type="button" class="admin-secondary" id="adminLogout">Выйти</button></div>
       </header>
-
       <section class="admin-section active" id="section-overview">
-        <div class="admin-welcome"><div><p class="admin-eyebrow">ПАНЕЛЬ УПРАВЛЕНИЯ</p><h2>Добро пожаловать в Flora</h2><p>Здесь собраны демонстрационные инструменты управления содержимым проекта.</p></div><span class="welcome-plant">🌱</span></div>
+        <div class="admin-welcome"><div><p class="admin-eyebrow">ПАНЕЛЬ УПРАВЛЕНИЯ</p><h2>Состояние Flora</h2><p>Сводка по учётным записям, диалогам и подключённым сервисам.</p></div><span class="welcome-plant">🌱</span></div>
         <div class="admin-stats">
-          <article class="stat-card"><span>Пользователи</span><strong id="statUsers">—</strong><small>Записи в локальном хранилище</small></article>
-          <article class="stat-card"><span>Растения в каталоге</span><strong id="statPlants">—</strong><small>Демонстрационные карточки</small></article>
-          <article class="stat-card"><span>Чаты</span><strong id="statChats">3</strong><small>Примеры интерфейса</small></article>
-          <article class="stat-card"><span>Режим работы</span><strong class="stat-mode">STATIC</strong><small>Без подключения к серверу</small></article>
+          <article class="stat-card"><span>Пользователи</span><strong id="statUsers">—</strong><small>Всего зарегистрировано</small></article>
+          <article class="stat-card"><span>Активные аккаунты</span><strong id="statActive">—</strong><small>Могут войти в систему</small></article>
+          <article class="stat-card"><span>Чаты</span><strong id="statChats">—</strong><small>Серверная история</small></article>
+          <article class="stat-card"><span>Сообщения</span><strong id="statMessages">—</strong><small>Сохранено в SQLite</small></article>
         </div>
         <div class="admin-grid-two">
-          <article class="admin-card"><div class="admin-card-heading"><div><p class="admin-eyebrow">БЫСТРЫЙ ДОСТУП</p><h3>Управление проектом</h3></div>✦</div><div class="quick-actions"><button data-go="users">♙ Управление пользователями</button><button data-go="plants">❀ Редактировать каталог</button><button data-go="about">ⓘ Описание проекта</button></div></article>
-          <article class="admin-card"><p class="admin-eyebrow">СОСТОЯНИЕ СИСТЕМЫ</p><h3>Текущая версия</h3><div class="status-line"><span class="status-pill">Frontend prototype</span><span>Работает локально</span></div><p class="admin-muted">Чат использует заранее подготовленные ответы. Поиск BM25, backend API и генерация ответов пока не подключены.</p></article>
+          <article class="admin-card"><p class="admin-eyebrow">СЕРВИСЫ</p><h3>Подключение компонентов</h3><div class="status-line"><span class="status-pill" id="llmStatus">Проверка LLM…</span></div><p class="admin-muted" id="llmDetail">Состояние модели</p><div class="status-line"><span class="status-pill" id="photoStatus">Проверка фото-ID…</span></div><p class="admin-muted" id="photoDetail">Состояние Pl@ntNet</p></article>
+          <article class="admin-card"><p class="admin-eyebrow">ПОИСК</p><h3>Корпус знаний</h3><div class="status-line"><span class="status-pill" id="corpusStatus">—</span></div><p class="admin-muted">Индексация BM25 выполняется на backend при загрузке приложения.</p></article>
         </div>
       </section>
-
       <section class="admin-section" id="section-users">
-        <div class="section-intro"><div><p class="admin-eyebrow">УЧЁТНЫЕ ЗАПИСИ</p><h2>Пользователи</h2><p>Демонстрационный список. Изменения сохраняются только в этом браузере.</p></div><button class="admin-primary" id="addUserBtn">＋ Добавить пользователя</button></div>
+        <div class="section-intro"><div><p class="admin-eyebrow">УЧЁТНЫЕ ЗАПИСИ</p><h2>Пользователи</h2><p>Управление аккаунтами. Изменения применяются на сервере.</p></div></div>
         <div class="admin-card table-card"><div class="table-toolbar"><input id="userSearch" type="search" placeholder="Поиск по имени или логину"><span id="userCount"></span></div><div class="table-scroll"><table><thead><tr><th>Пользователь</th><th>Логин</th><th>Роль</th><th>Статус</th><th>Действия</th></tr></thead><tbody id="usersTable"></tbody></table></div></div>
       </section>
-
       <section class="admin-section" id="section-plants">
-        <div class="section-intro"><div><p class="admin-eyebrow">КОНТЕНТ</p><h2>Каталог растений</h2><p>Добавляйте и редактируйте демонстрационные записи каталога.</p></div><button class="admin-primary" id="addPlantBtn">＋ Добавить растение</button></div>
-        <div class="admin-card"><div class="table-toolbar"><input id="plantSearch" type="search" placeholder="Найти растение"><span id="plantCount"></span></div><div id="plantGrid" class="plant-admin-grid"></div></div>
+        <div class="section-intro"><div><p class="admin-eyebrow">КОРПУС ЗНАНИЙ</p><h2>Растения и источники</h2><p>Фактические записи из активного JSONL/SQLite-корпуса.</p></div></div>
+        <div class="admin-card table-card"><div class="table-toolbar"><input id="plantSearch" type="search" placeholder="Поиск по названию, семейству или роду"><span id="plantCount"></span></div><div class="table-scroll"><table><thead><tr><th>ID</th><th>Растение</th><th>Научное название</th><th>Семейство</th><th>Источник</th><th>Статус</th></tr></thead><tbody id="plantTable"></tbody></table></div></div>
       </section>
-
       <section class="admin-section" id="section-chats">
-        <div class="section-intro"><div><p class="admin-eyebrow">АКТИВНОСТЬ</p><h2>История чатов</h2><p>Примеры диалогов, встроенные в статический frontend.</p></div></div>
-        <div class="admin-card table-card"><div class="table-scroll"><table><thead><tr><th>Название</th><th>Последняя активность</th><th>Сообщения</th><th>Источник</th></tr></thead><tbody id="chatsTable"></tbody></table></div></div>
-        <div class="admin-note">История не синхронизируется с пользователями: в текущем прототипе чаты хранятся в памяти страницы и не отправляются на сервер.</div>
+        <div class="section-intro"><div><p class="admin-eyebrow">АКТИВНОСТЬ</p><h2>История чатов</h2><p>Отображаются метаданные диалогов. Текст личных сообщений администраторам не раскрывается.</p></div></div>
+        <div class="admin-card table-card"><div class="table-scroll"><table><thead><tr><th>Название</th><th>Пользователь</th><th>Логин</th><th>Сообщений</th><th>Последняя активность</th></tr></thead><tbody id="chatsTable"></tbody></table></div></div>
       </section>
-
-      <section class="admin-section" id="section-about">
-        <div class="section-intro"><div><p class="admin-eyebrow">ДОКУМЕНТАЦИЯ</p><h2>О проекте Flora</h2><p>Краткое описание продукта и его текущего состояния.</p></div></div>
-        <div class="admin-card about-card"><span class="about-icon">🌿</span><h3>Бестиарий растений</h3><p>Flora — веб-интерфейс справочника необычных и интересных видов растений. Предполагаемый сценарий — поиск растения по названию или вопросу на естественном языке и получение ответа с опорой на источники.</p><div class="about-columns"><div><b>Сейчас реализовано</b><ul><li>Интерфейс чата и список диалогов</li><li>Демонстрационные ответы по шаблону</li><li>Формы входа и регистрации с проверкой полей</li><li>Светлая и тёмная темы</li><li>Демонстрационная панель администратора</li></ul></div><div><b>Планируется подключить</b><ul><li>Backend API и хранение пользователей</li><li>Корпус документов о растениях</li><li>Поиск BM25 и оценку релевантности</li><li>Генерацию ответа на основе найденных источников</li><li>Настоящую авторизацию и разграничение ролей</li></ul></div></div><a class="admin-doc-link" href="README.md" target="_blank" rel="noopener">Открыть README проекта ↗</a></div>
-      </section>
-      <footer class="admin-footer">Flora · Учебный frontend-прототип · 2026</footer>
+      <footer class="admin-footer">Flora · Серверная административная панель · 2026</footer>
     </main>
   </div>
-
-  <dialog class="admin-dialog" id="entityDialog">
-    <form id="entityForm" method="dialog">
-      <div class="dialog-heading"><div><p class="admin-eyebrow" id="dialogEyebrow">НОВАЯ ЗАПИСЬ</p><h2 id="dialogTitle">Добавить</h2></div><button type="button" class="dialog-close" id="closeDialog" aria-label="Закрыть">×</button></div>
-      <label id="fieldNameLabel">Имя<input id="fieldName" required maxlength="60"></label>
-      <label id="fieldExtraLabel">Дополнительная информация<input id="fieldExtra" maxlength="100"></label>
-      <label id="fieldDescriptionLabel">Описание<textarea id="fieldDescription" rows="3" maxlength="300"></textarea></label>
-      <div class="dialog-actions"><button type="button" class="admin-secondary" id="cancelDialog">Отмена</button><button type="submit" class="admin-primary">Сохранить</button></div>
-    </form>
-  </dialog>
-  <script src="js/admin.js"></script>
   <script src="js/app.js"></script>
+  <script src="js/admin.js"></script>
 </body>
 </html>

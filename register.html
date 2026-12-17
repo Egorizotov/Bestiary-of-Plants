@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Регистрация — Flora</title>
 <link rel="stylesheet" href="css/style.css">
+<meta name="api-base-url" content="">
 <script>
   (function () {
     var t = localStorage.getItem('flora-theme') || 'light';
@@ -51,8 +52,8 @@
         <div class="error-text"></div>
       </div>
 
+      <p class="auth-message" id="authMessage" role="alert" hidden></p>
       <button type="submit" class="btn">ЗАРЕГИСТРИРОВАТЬСЯ</button>
-      <a href="index.html" class="btn btn-link">ВОЙТИ КАК ГОСТЬ</a>
 
     </form>
 

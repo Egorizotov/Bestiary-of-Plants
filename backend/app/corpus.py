@@ -187,6 +187,11 @@ def load_sqlite_corpus(path: Path) -> list[PlantDocument]:
             (name,),
         ).fetchone() is not None
 
+    def table_columns(name: str) -> set[str]:
+        if not table_exists(name):
+            return set()
+        return {str(row[1]) for row in conn.execute(f'PRAGMA table_info("{name}")')}
+
     def safe_json_list(value: Any) -> list[str]:
         if not value:
             return []
@@ -256,22 +261,21 @@ def load_sqlite_corpus(path: Path) -> list[PlantDocument]:
         categories_by_plant = defaultdict(list)
 
         if table_exists("plant_categories") and table_exists("categories"):
-            rows = conn.execute(
-                """
-                SELECT pc.plant_id, c.slug, c.name_ru, c.name_en
-                FROM plant_categories pc
-                JOIN categories c
-                    ON c.category_id = pc.category_id
-                """
+            category_columns = table_columns("categories")
+            select_fields = ["pc.plant_id"]
+            for field_name in ("slug", "name", "name_ru", "name_en"):
+                if field_name in category_columns:
+                    select_fields.append(f'c."{field_name}" AS "{field_name}"')
+            query = (
+                "SELECT " + ", ".join(select_fields) +
+                " FROM plant_categories pc JOIN categories c "
+                "ON c.category_id = pc.category_id"
             )
-            for row in rows:
+            for row in conn.execute(query):
                 item = dict(row)
                 categories_by_plant[int(item["plant_id"])].extend(
-                    x for x in (
-                        item.get("name_ru"),
-                        item.get("slug"),
-                        item.get("name_en"),
-                    ) if x
+                    x for x in (item.get("name_ru"), item.get("name"),
+                                item.get("slug"), item.get("name_en")) if x
                 )
 
         def plant_identity(plant_id: Any):
@@ -388,17 +392,16 @@ def load_sqlite_corpus(path: Path) -> list[PlantDocument]:
                 },
             ))
 
-        # 2. Основные русскоязычные документы
-        if table_exists("documents_ru"):
-            for row in conn.execute(
-                "SELECT * FROM documents_ru ORDER BY document_id"
-            ):
+        # 2. Основные документы (поддерживаем обе версии схемы: documents
+        # и documents_ru; document_id сохраняется для трассировки источника).
+        for table_name in ("documents", "documents_ru"):
+            if not table_exists(table_name):
+                continue
+            order_field = "document_id" if "document_id" in table_columns(table_name) else "rowid"
+            for row in conn.execute(f'SELECT * FROM "{table_name}" ORDER BY "{order_field}"'):
                 item = dict(row)
                 pid = item.get("plant_id")
-                name, scientific, aliases, categories, plant = (
-                    plant_identity(pid)
-                )
-
+                name, scientific, aliases, categories, plant = plant_identity(pid)
                 source = get_source(item.get("source_id"))
 
                 aliases = unique([
@@ -410,31 +413,33 @@ def load_sqlite_corpus(path: Path) -> list[PlantDocument]:
                     *safe_json_list(item.get("categories_json")),
                     *safe_json_list(item.get("categories_ru")),
                 ])
-
                 content = str(item.get("content") or "").strip()
                 if not content:
                     continue
 
+                original_id = str(item.get("document_id") or item.get("rowid") or "")
+                stable_id = (
+                    original_id if table_name == "documents"
+                    else f"document-ru-{original_id}"
+                )
                 records.append(PlantDocument(
-                    document_id=f"document-ru-{item['document_id']}",
-                    plant_name=item.get("plant_name_ru") or name,
+                    document_id=stable_id,
+                    plant_name=(item.get("plant_name_ru") or item.get("plant_name") or name),
                     scientific_name=item.get("scientific_name") or scientific,
                     aliases=tuple(aliases),
                     category=tuple(categories),
                     content=content,
                     source_title=(
-                        item.get("source_title")
-                        or source.get("title_ru")
-                        or source.get("title")
-                        or "Источник не указан"
+                        item.get("source_title") or source.get("title_ru")
+                        or source.get("title") or "Источник не указан"
                     ),
                     source_url=item.get("source_url") or source.get("source_url"),
                     publisher=item.get("publisher") or source.get("publisher"),
+                    published_at=item.get("published_at"),
                     accessed_at=item.get("accessed_at") or source.get("accessed_at"),
                     language=item.get("language") or "ru",
                     license_or_usage_note=(
-                        item.get("license_or_usage_note")
-                        or source.get("license_note")
+                        item.get("license_or_usage_note") or source.get("license_note")
                     ),
                     family=(plant or {}).get("family_ru") or (plant or {}).get("family"),
                     genus=(plant or {}).get("genus"),
@@ -448,6 +453,7 @@ def load_sqlite_corpus(path: Path) -> list[PlantDocument]:
                         "plant_id": pid,
                         "source_id": item.get("source_id"),
                         "original_document_id": item.get("original_document_id"),
+                        "source_table": table_name,
                     },
                 ))
 
@@ -507,146 +513,102 @@ def load_sqlite_corpus(path: Path) -> list[PlantDocument]:
                     },
                 ))
 
-        # 4. Применения: группируем по растению
-        uses_by_plant = defaultdict(list)
-
+        # 4. Применения: отдельный документ на каждую запись, чтобы не
+        # терять ID, дату и provenance отдельного утверждения.
         if table_exists("plant_uses"):
-            for row in conn.execute(
-                "SELECT * FROM plant_uses ORDER BY plant_use_id"
-            ):
+            for row in conn.execute("SELECT * FROM plant_uses ORDER BY plant_use_id"):
                 item = dict(row)
                 pid = _optional_int(item.get("plant_id"))
                 if pid is None:
                     continue
-
                 use_text = (
-                    item.get("use_text_ru")
-                    or item.get("activity_ru")
-                    or item.get("use_text")
-                    or item.get("activity_en")
+                    item.get("use_text_ru") or item.get("activity_ru")
+                    or item.get("use_text") or item.get("activity_en")
                 )
-
                 if not use_text:
                     continue
-
+                name, scientific, aliases, categories, plant = plant_identity(pid)
                 parts = [str(use_text)]
-                if item.get("use_type"):
-                    parts.append(f"Тип: {item['use_type']}")
-                if item.get("evidence_type"):
-                    parts.append(f"Тип свидетельства: {item['evidence_type']}")
-                if item.get("country_ru"):
-                    parts.append(f"Страна: {item['country_ru']}")
-                if item.get("local_name"):
-                    parts.append(f"Местное название: {item['local_name']}")
-
+                for key, label in (("use_type", "Тип"), ("evidence_type", "Тип свидетельства"),
+                                   ("country_ru", "Страна"), ("local_name", "Местное название")):
+                    if item.get(key):
+                        parts.append(f"{label}: {item[key]}")
                 source = get_source(item.get("source_id"))
-                source_info = source.get("title_ru") or source.get("title")
-
-                if source_info:
-                    parts.append(f"Источник: {source_info}")
                 if item.get("source_reference"):
                     parts.append(f"Библиографическая ссылка: {item['source_reference']}")
+                records.append(PlantDocument(
+                    document_id=f"plant-use-{item['plant_use_id']}",
+                    plant_name=name, scientific_name=scientific, aliases=tuple(aliases),
+                    category=tuple(categories), content=". ".join(parts),
+                    source_title=source.get("title_ru") or source.get("title") or "Сведения о применении",
+                    source_url=source.get("source_url"), publisher=source.get("publisher"),
+                    accessed_at=source.get("accessed_at"), language="ru",
+                    license_or_usage_note=source.get("license_note"),
+                    family=(plant or {}).get("family_ru") or (plant or {}).get("family"),
+                    genus=(plant or {}).get("genus"), specific_epithet=(plant or {}).get("specific_epithet"),
+                    is_medicinal=(plant or {}).get("is_medicinal"),
+                    record_status=str(item.get("evidence_type") or "source_reported"),
+                    extra={"plant_id": pid, "source_id": item.get("source_id"),
+                           "source_reference": item.get("source_reference")},
+                ))
 
-                uses_by_plant[pid].append(". ".join(parts))
-
-        for pid, descriptions in uses_by_plant.items():
-            name, scientific, aliases, categories, plant = plant_identity(pid)
-
-            records.append(PlantDocument(
-                document_id=f"plant-uses-{pid}",
-                plant_name=name,
-                scientific_name=scientific,
-                aliases=tuple(aliases),
-                category=tuple(categories),
-                content="Сведения об описанных применениях растения:\n"
-                        + "\n".join(descriptions),
-                source_title="Сведения о применении из базы данных",
-                language="ru",
-                family=(plant or {}).get("family_ru") or (plant or {}).get("family"),
-                genus=(plant or {}).get("genus"),
-                specific_epithet=(plant or {}).get("specific_epithet"),
-                is_medicinal=(plant or {}).get("is_medicinal"),
-                record_status="source_reported",
-                extra={"plant_id": pid, "use_count": len(descriptions)},
-            ))
-
-        # 5. Химические соединения: группируем по растению
-        compounds_by_plant = defaultdict(list)
-
+        # 5. Химические соединения: отдельный документ на каждую связь
+        # растение—соединение. Поля соединения необязательны и читаются
+        # через introspection, поскольку версии схемы различаются.
         if table_exists("plant_compounds") and table_exists("compounds"):
-            query = """
-                SELECT
-                    pc.*,
-                    c.name,
-                    c.name_ru,
-                    c.normalized_name,
-                    c.cas_number
-                FROM plant_compounds pc
-                JOIN compounds c ON c.compound_id = pc.compound_id
-                ORDER BY pc.plant_id, pc.compound_id
-            """
-
-            for row in conn.execute(query):
+            compound_columns = table_columns("compounds")
+            select_fields = ["pc.*"]
+            for field_name in ("name", "name_ru", "normalized_name", "cas_number"):
+                if field_name in compound_columns:
+                    select_fields.append(f'c."{field_name}" AS "compound_{field_name}"')
+            query = (
+                "SELECT " + ", ".join(select_fields) +
+                " FROM plant_compounds pc JOIN compounds c "
+                "ON c.compound_id = pc.compound_id "
+                "ORDER BY pc.plant_id, pc.compound_id"
+            )
+            for index, row in enumerate(conn.execute(query), start=1):
                 item = dict(row)
                 pid = _optional_int(item.get("plant_id"))
                 if pid is None:
                     continue
-
                 compound_name = (
-                    item.get("name_ru")
-                    or item.get("name")
-                    or item.get("normalized_name")
+                    item.get("compound_name_ru") or item.get("compound_name")
+                    or item.get("compound_normalized_name")
                 )
                 if not compound_name:
                     continue
-
+                name, scientific, aliases, categories, plant = plant_identity(pid)
                 parts = [str(compound_name)]
-
-                if item.get("plant_part_ru") or item.get("plant_part"):
-                    parts.append(
-                        f"Часть растения: "
-                        f"{item.get('plant_part_ru') or item.get('plant_part')}"
-                    )
-
-                if item.get("compound_class_ru") or item.get("compound_class"):
-                    parts.append(
-                        f"Класс: "
-                        f"{item.get('compound_class_ru') or item.get('compound_class')}"
-                    )
-
-                low = item.get("concentration_low_ppm")
-                high = item.get("concentration_high_ppm")
-
+                part = item.get("plant_part_ru") or item.get("plant_part")
+                if part:
+                    parts.append(f"Часть растения: {part}")
+                compound_class = item.get("compound_class_ru") or item.get("compound_class")
+                if compound_class:
+                    parts.append(f"Класс: {compound_class}")
+                low, high = item.get("concentration_low_ppm"), item.get("concentration_high_ppm")
                 if low is not None or high is not None:
-                    parts.append(f"Концентрация: {low}–{high} ppm")
-
-                if item.get("cas_number"):
-                    parts.append(f"CAS: {item['cas_number']}")
-
-                compounds_by_plant[pid].append("; ".join(parts))
-
-        for pid, compounds_list in compounds_by_plant.items():
-            name, scientific, aliases, categories, plant = plant_identity(pid)
-
-            records.append(PlantDocument(
-                document_id=f"plant-compounds-{pid}",
-                plant_name=name,
-                scientific_name=scientific,
-                aliases=tuple(aliases),
-                category=tuple(categories),
-                content="Химические соединения, указанные в базе:\n"
-                        + "\n".join(compounds_list),
-                source_title="Сведения о химических соединениях",
-                language="ru",
-                family=(plant or {}).get("family_ru") or (plant or {}).get("family"),
-                genus=(plant or {}).get("genus"),
-                specific_epithet=(plant or {}).get("specific_epithet"),
-                record_status="source_reported",
-                extra={
-                    "plant_id": pid,
-                    "compound_count": len(compounds_list),
-                },
-            ))
+                    low_text = f"{low:.1f}" if isinstance(low, (int, float)) else str(low or "")
+                    high_text = f"{high:.1f}" if isinstance(high, (int, float)) else str(high or "")
+                    parts.append(f"Концентрация: {low_text}–{high_text} ppm")
+                if item.get("compound_cas_number"):
+                    parts.append(f"CAS: {item['compound_cas_number']}")
+                source = get_source(item.get("source_id"))
+                records.append(PlantDocument(
+                    document_id=f"plant-compound-{pid}-{item.get('compound_id')}-{index}",
+                    plant_name=name, scientific_name=scientific, aliases=tuple(aliases),
+                    category=tuple(categories), content="; ".join(parts),
+                    source_title=source.get("title_ru") or source.get("title") or "Сведения о химическом соединении",
+                    source_url=source.get("source_url"), publisher=source.get("publisher"),
+                    accessed_at=source.get("accessed_at"), language="ru",
+                    license_or_usage_note=source.get("license_note"),
+                    family=(plant or {}).get("family_ru") or (plant or {}).get("family"),
+                    genus=(plant or {}).get("genus"), specific_epithet=(plant or {}).get("specific_epithet"),
+                    record_status="source_reported",
+                    extra={"plant_id": pid, "compound_id": item.get("compound_id"),
+                           "source_id": item.get("source_id"),
+                           "source_reference": item.get("source_reference")},
+                ))
 
         # 6. Места произрастания
         if table_exists("habitats"):

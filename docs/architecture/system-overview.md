@@ -1,70 +1,51 @@
-# Обзор архитектуры
+# Архитектура системы
 
-**Статус:** реализованный базовый контур приложения; JSONL и SQLite источники поддерживаются конфигурацией; интеграции LLM и Pl@ntNet включаются настройками.
+## 1. Компоненты
 
-## 1. Технологический стек
+- **Frontend:** `index.html`, `login.html`, `register.html`, `admin.html`, `css/style.css`, `js/app.js`, `js/admin.js`.
+- **API:** FastAPI `backend/app/main.py`.
+- **Knowledge service:** `corpus.py`, `retrieval.py`, `service.py`, `llm.py`.
+- **Account store:** `accounts.py` + SQLite `APP_DB_PATH`.
+- **Knowledge data:** JSONL (default) либо пользовательская SQLite по `DATA_SOURCE=sqlite`.
+- **External services:** Ollama/OpenAI-compatible LLM и Pl@ntNet image identification.
 
-- Frontend: существующие `index.html`, `css/style.css`, `js/app.js` (без сборщика).
-- Backend: Python + FastAPI, точка входа `backend.app.main:app`.
-- Корпус: `DATA_SOURCE=jsonl` → JSONL `data/plants.jsonl`; `DATA_SOURCE=sqlite` → таблицы `plants`, `plant_names`, `categories/plant_categories`, `documents`, `plant_descriptions`, `plant_uses`, `plant_compounds`, `habitats` и `sources`; `plant_images` пока не включена в текстовый поиск.
-- Retrieval: самостоятельная реализация BM25 в `backend/app/retrieval.py`.
-- RAG/orchestration: `backend/app/service.py`.
-- LLM: OpenAI-compatible Chat Completions клиент; поддерживаются Ollama, внешние API, llama.cpp и KoboldCpp.
-- Фотоидентификация: опциональный Pl@ntNet API proxy.
-- Тесты: pytest + FastAPI TestClient.
-
-## 2. Компоненты и статус
-
-| Компонент | Ответственность | Статус |
-|---|---|---|
-| Frontend | Чат, загрузка фото, статусы, источники, локальная история | Реализован и подключён к API |
-| FastAPI | `/api/v1/*`, валидация, конфигурация, раздача статических файлов | Реализован |
-| Corpus loader | JSONL + read-only SQLite loader, проверка ID; XLSX importer в `plants` | Реализован; пользовательские файлы требуют интеграционной проверки |
-| Chunker | Разбиение по предложениям с перекрытием | Реализован |
-| BM25 | Обратный индекс `термин → chunk → tf`, IDF, нормализация длины, сортировка | Реализован самостоятельно |
-| RAG | Первичный retrieve → контекст → LLM → ответ + источники | Реализован; LLM требует настройки |
-| Agentic RAG | Ограниченные вызовы поиска/профиля из LLM | Реализован; живой вызов зависит от model tool-calling support |
-| Ollama / API / GGUF | Единый OpenAI-compatible интерфейс | Реализован; локальный loopback может работать без API key |
-| Photo identify | Загрузка в Pl@ntNet и возврат кандидатов | Реализован опциональный proxy; требует API key |
-| Dense/hybrid retrieval | Эмбеддинги и fusion с BM25 | Не реализовано |
-
-## 3. Основной поток RAG
+## 2. Основной путь
 
 ```mermaid
 flowchart TD
-    A[Пользователь] --> B[Frontend]
-    B -->|POST /api/v1/ask| C[FastAPI]
-    C --> D[Валидация]
-    D --> E[BM25 retrieve top-k]
-    E --> F{Есть достаточно совпадений?}
-    F -- Нет, LLM не настроена --> G[insufficient_data]
-    F -- Да --> H[Сбор chunks + source metadata]
-    H --> I{LLM настроена?}
-    I -- Нет --> J[retrieval_only с выдержками]
-    I -- Да --> K[LLM generation]
-    K --> L[answer + source refs]
-    G --> M[JSON response]
-    J --> M
-    L --> M
-    M --> B
+  B[Browser] -->|session cookie + CSRF| API[FastAPI]
+  API --> AUTH[AccountStore / SQLite]
+  API --> CHATS[Owner-scoped chat history]
+  API --> BM[Own BM25 inverted index]
+  BM --> CTX[Retrieved chunks + source metadata]
+  CTX -->|LLM toggle ON| LLM[Ollama / OpenAI-compatible]
+  CTX -->|LLM toggle OFF| EX[Retrieval-only excerpts]
+  LLM --> TOOLS[Allowlisted search/profile tools]
+  TOOLS --> BM
+  LLM --> OUT[Grounded answer + current citations]
+  EX --> OUT
+  OUT --> CHATS
+  OUT --> B
+  B -->|JPEG/PNG| API
+  API --> PN[Pl@ntNet REST API]
+  PN --> CAND[Candidates + confidence]
+  CAND --> CHATS
 ```
 
-## 4. Agentic RAG
+## 3. BM25 и RAG
 
-Когда LLM включена, ей передаются первоначальные найденные фрагменты и инструменты `search_plant_knowledge` и `get_plant_profile`. Модель может запросить дополнительные сведения, если текущего контекста недостаточно. Backend сам исполняет только заранее зарегистрированные функции; произвольный SQL, файловая система или произвольные URL недоступны.
+BM25 реализован вручную: инвертированный индекс хранит postings, частоты терминов, document length, IDF, среднюю длину корпуса; ranking использует `k1=1.2`, `b=0.75`. Стандартный поиск лексический; он не является dense/vector semantic retrieval. Документы разбиваются на chunks, у каждого сохраняются document/chunk ID, source title/URL и признаки качества.
 
-Ограничения задаются `AGENT_MAX_TOOL_CALLS` (по умолчанию 5, жёсткий предел 10), `AGENT_MAX_CONTEXT_CHUNKS` (по умолчанию 12) и `MAX_CONTEXT_CHARS` (по умолчанию 24 000; для старых 4K GGUF-моделей рекомендуется снизить примерно до 6 000). Повторные chunks не дублируются. При исчерпании бюджета tools перестают передаваться модели.
+`PlantKnowledgeService.ask()` сначала выполняет BM25. Если LLM отключена (`use_llm=false`) или не настроена, сервис возвращает retrieval-only excerpts. При включении LLM модель получает retrieved context, recent conversation turns и актуальные source refs. Agentic RAG может запрашивать дополнительные chunks только allowlist tools; backend контролирует budgets.
 
-Подробности: `agentic-rag.md`. Текущий локальный GGUF setup — `local-gguf.md`.
+## 4. Аккаунты/чаты
 
-## 5. Фотоидентификация
+SQLite account DB отдельно от knowledge corpus. Пароли хешируются scrypt; session token генерируется случайно и хранится в DB только как hash. HttpOnly SameSite cookie и CSRF header защищают изменяющие операции. `owner_id` берётся из проверенной сессии, а не из тела запроса. История и фото-ID result events сохраняются; сами фотографии не сохраняются.
 
-Frontend загружает JPEG/PNG в `/api/v1/identify`. Backend проксирует файл в Pl@ntNet и возвращает список вероятных вариантов. Пользователь вручную выбирает растение; выбранное название передаётся в обычный `/ask`. Это внешний идентификатор, а не собственное обучение и не гарантированное определение вида. Подробности: `image-identification.md`.
+## 5. LLM и фото-ID
 
-## 6. Границы достоверности
+LLM endpoint задаётся на сервере и не может быть передан произвольным browser request. UI toggle включает или отключает генерацию для каждого сообщения. Фото-ID идёт через официальный Pl@ntNet REST API; этот удалённый сервис не требует загружать локальную большую vision-модель.
 
-- Retrieval score служит только для ранжирования, а не выражает вероятность правильности.
-- LLM обязана использовать только контекст и указывать source refs.
-- Корпусные записи `demo_unverified` должны обозначаться как демонстрационные и требующие проверки.
-- Отсутствие релевантного материала приводит к `insufficient_data`, а не к ответу из памяти модели.
-- Текущий корпус не является авторитетной ботанической или медицинской базой.
+## 6. Администрирование и безопасность
+
+Admin API проверяет роль для каждого вызова. Панель видит пользователей, corpus metadata и chat metadata, но не тексты приватных сообщений. Rate limits применяются к login/register. Upload ограничен типом/сигнатурой/размером. Подробный контракт — `api-contract.md`, `authentication-and-history.md`, `image-identification.md`.

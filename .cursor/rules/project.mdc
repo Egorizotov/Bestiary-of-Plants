@@ -5,6 +5,6 @@ alwaysApply: true
 
 Перед изменениями прочитай `AGENTS.md`, `docs/ai/PROJECT_CONTEXT.md`, `docs/ai/WORKFLOW.md`, `docs/ai/DEFINITION_OF_DONE.md`.
 
-Текущий стек — HTML/CSS/JS frontend + Python/FastAPI backend. В коде уже реализованы BM25, JSONL loader/chunking, RAG, ограниченный Agentic RAG и API интеграция. LLM (Ollama или OpenAI-compatible) и Pl@ntNet включаются `.env`; live-проверка зависит от доступных сервисов и ключей. Не называй seed corpus научно проверенной базой: все четыре записи `demo_unverified`.
+Текущий стек — HTML/CSS/JS + FastAPI + SQLite. В версии 2.0 реализованы собственный BM25, RAG/Agentic RAG, переключатель LLM, Pl@ntNet photo-ID adapter, auth/session/CSRF, серверная owner-scoped история и role-checked admin panel. Внешние LLM/Pl@ntNet требуют операторской конфигурации в `.env`.
 
-Сохраняй существующий дизайн и архитектуру. Работай по SDD: требование → реализация → проверки → обновление документов. Не выдумывай источники, URL или результаты benchmark. Не добавляй секреты и произвольные tools, не ослабляй лимиты agent loop. Перед завершением запускай доступные проверки и перечисляй реальные результаты/ограничения.
+Сохраняй безопасность сессий и чатов, не храни raw photo uploads, не допускай повторного использования старых source refs. Работай по SDD: требование → реализация → тесты → обновление документации. Не выдумывай факты/URL/метрики. Не добавляй секреты, runtime SQLite DB или произвольные tools.

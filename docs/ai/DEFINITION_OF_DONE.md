@@ -1,46 +1,49 @@
-# Definition of Done для AI-изменений
+# Definition of Done
 
-## Для любой задачи
+## Product/API
 
-- [ ] Изменение связано с требованием/сценарием или новое требование добавлено в SDD.
-- [ ] Текущая архитектура и код исследованы; незатронутая функциональность не переписана.
-- [ ] Секреты, реальные API keys и персональные данные не попали в исходники.
-- [ ] Документация синхронизирована с кодом и фактическим статусом.
-- [ ] Выполнены релевантные тесты либо прямо указано, почему они недоступны.
+- [ ] Change maps to an FR/UC and acceptance criterion.
+- [ ] API schemas and UI states are updated together.
+- [ ] All mutable API routes enforce session + CSRF.
+- [ ] Every chat query enforces owner scope.
+- [ ] Admin APIs enforce role checks server-side.
+- [ ] Login/logout, blocked-session revocation and last-admin protection stay covered by tests.
 
-## BM25 / RAG
+## Search and RAG
 
-- [ ] Corpus schema и source metadata сохранены.
-- [ ] Изменение BM25/chunking/threshold проверено на том же benchmark.
-- [ ] BM25 score не называется вероятностью.
-- [ ] LLM получает retrieved context, а не только user question.
-- [ ] При отсутствии контекста система отказывается от ответа.
-- [ ] Source refs соответствуют фрагментам, реально переданным модели.
+- [ ] BM25 remains the project's own lexical implementation.
+- [ ] Retrieval changes are measured on the fixed benchmark.
+- [ ] BM25 score is not described as probability.
+- [ ] Current citations only point to current retrieved chunks.
+- [ ] Conversation history is context, not evidence.
+- [ ] Insufficient context returns `insufficient_data`.
 
-## Agentic RAG
+## LLM
 
-- [ ] Только backend allowlist tools; произвольный SQL/URL/файловый доступ не добавлен.
-- [ ] Максимум вызовов и размер контекста ограничены на сервере.
-- [ ] Дубликаты chunks не раздувают context.
-- [ ] Tool outputs помечены source refs; данные документов считаются недоверенными.
-- [ ] Тестируется завершение цикла при достижении лимита.
+- [ ] `use_llm=false` never invokes the model.
+- [ ] Model/provider/timeout configuration is documented.
+- [ ] Tool calling stays on allowlist and within hard budgets.
+- [ ] Real provider is not claimed live-tested unless it was.
 
-## LLM/API
+## Photo identification
 
-- [ ] Конфигурация провайдера, timeout и обработка ошибок описаны.
-- [ ] Ключ хранится только в `.env`.
-- [ ] Live provider не заявляется проверенным без фактического запроса.
+- [ ] JPEG/PNG MIME, signature and size are checked.
+- [ ] Provider call does not block the event loop.
+- [ ] Candidates remain provisional and user-selected.
+- [ ] Raw image bytes are not persisted by the application.
+- [ ] API key is backend-only.
 
-## Фотоидентификация
+## Accounts and privacy
 
-- [ ] Поддерживаемые типы/размеры файлов ограничены и проверяются.
-- [ ] Кандидаты обозначены как предварительные; score не трактуется как гарантия.
-- [ ] Пользователь подтверждает вид до retrieval.
-- [ ] Нельзя использовать результат для определения съедобности/безопасности.
+- [ ] Passwords use a salted strong KDF; session token is random and stored as hash.
+- [ ] CSRF works in multiple tabs for the same session.
+- [ ] Cookies are HttpOnly/SameSite; Secure is required in HTTPS deployment.
+- [ ] Chat history is persistent and owner-scoped.
+- [ ] Admin chat view contains metadata only.
+- [ ] Runtime DB and `.env` are Git-ignored.
 
-## Интерфейс
+## Docs and verification
 
-- [ ] Пустой запрос, loading, успешный ответ, отсутствие сведений и API error обработаны.
-- [ ] Источники строятся из API metadata и не содержат придуманных ссылок.
-- [ ] UI остаётся доступным с клавиатуры и адаптивным.
-- [ ] История localStorage не выдаётся за серверное хранение.
+- [ ] README, SDD, API, UI, architecture and test docs match actual code.
+- [ ] `python -m compileall -q backend`, `python -m pytest -q`, corpus validation and benchmark run.
+- [ ] `node --check` passes for edited JS.

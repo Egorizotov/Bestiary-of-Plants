@@ -56,13 +56,13 @@ class Settings:
     sqlite_db_path: Path = PROJECT_ROOT / "data" / "bestiary.db"
     llm_provider: str = "none"
     llm_base_url: str = "http://localhost:11434/v1"
-    llm_model: str = "qwen2.5:7b"
+    llm_model: str = "qwen2.5:3b"
     llm_api_key: str = ""
     llm_timeout_seconds: int = 90
     agentic_enabled: bool = True
     agent_max_tool_calls: int = 5
     agent_max_context_chunks: int = 12
-    max_context_chars: int = 24000
+    max_context_chars: int = 12000
     retrieval_top_k: int = 5
     min_bm25_score: float = 0.20
     bm25_k1: float = 1.2
@@ -71,6 +71,12 @@ class Settings:
     plantnet_api_url: str = "https://my-api.plantnet.org/v2/identify/all"
     max_upload_bytes: int = 10 * 1024 * 1024
     cors_origins: tuple[str, ...] = ()
+    app_db_path: Path = PROJECT_ROOT / "data" / "app.sqlite3"
+    auth_session_ttl_hours: int = 168
+    auth_cookie_name: str = "bestiary_session"
+    auth_cookie_secure: bool = False
+    bootstrap_admin_username: str = ""
+    bootstrap_admin_password: str = ""
 
     @classmethod
     def from_env(cls) -> "Settings":
@@ -84,13 +90,13 @@ class Settings:
             sqlite_db_path=_project_path("SQLITE_DB_PATH", PROJECT_ROOT / "data" / "bestiary.db"),
             llm_provider=provider,
             llm_base_url=os.getenv("LLM_BASE_URL", "http://localhost:11434/v1").rstrip("/"),
-            llm_model=os.getenv("LLM_MODEL", "qwen2.5:7b"),
+            llm_model=os.getenv("LLM_MODEL", "qwen2.5:3b"),
             llm_api_key=os.getenv("LLM_API_KEY", ""),
             llm_timeout_seconds=_int_env("LLM_TIMEOUT_SECONDS", 90, 5, 300),
             agentic_enabled=os.getenv("AGENTIC_ENABLED", "true").lower() in {"1", "true", "yes", "on"},
             agent_max_tool_calls=_int_env("AGENT_MAX_TOOL_CALLS", 5, 0, 10),
             agent_max_context_chunks=_int_env("AGENT_MAX_CONTEXT_CHUNKS", 12, 1, 30),
-            max_context_chars=_int_env("MAX_CONTEXT_CHARS", 24000, 2000, 100000),
+            max_context_chars=_int_env("MAX_CONTEXT_CHARS", 12000, 2000, 100000),
             retrieval_top_k=_int_env("RETRIEVAL_TOP_K", 5, 1, 10),
             bm25_k1=_float_env("BM25_K1", 1.2, 0.1, 3.0),
             bm25_b=_float_env("BM25_B", 0.75, 0.0, 1.0),
@@ -98,6 +104,12 @@ class Settings:
             plantnet_api_url=os.getenv("PLANTNET_API_URL", "https://my-api.plantnet.org/v2/identify/all"),
             max_upload_bytes=_int_env("MAX_UPLOAD_BYTES", 10 * 1024 * 1024, 1024 * 1024, 25 * 1024 * 1024),
             cors_origins=origins,
+            app_db_path=_project_path("APP_DB_PATH", PROJECT_ROOT / "data" / "app.sqlite3"),
+            auth_session_ttl_hours=_int_env("AUTH_SESSION_TTL_HOURS", 168, 1, 720),
+            auth_cookie_name=os.getenv("AUTH_COOKIE_NAME", "bestiary_session").strip() or "bestiary_session",
+            auth_cookie_secure=os.getenv("AUTH_COOKIE_SECURE", "false").lower() in {"1", "true", "yes", "on"},
+            bootstrap_admin_username=os.getenv("BOOTSTRAP_ADMIN_USERNAME", "").strip(),
+            bootstrap_admin_password=os.getenv("BOOTSTRAP_ADMIN_PASSWORD", ""),
         )
 
     @property

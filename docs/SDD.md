@@ -1,113 +1,84 @@
 # SDD — спецификация проекта «Бестиарий растений»
 
-<<<<<<< HEAD
-**Версия:** 1.2  
-**Статус:** базовая работающая реализация BM25/RAG, FastAPI и интеграции интерфейса; LLM и фотоидентификация подключаются конфигурацией.
-=======
-**Версия:** 1.1  
-**Статус:** базовая спецификация для первой контрольной точки  
-**Область:** продукт, интерфейс, архитектура и данные для будущего поиска/ответов по корпусу.
->>>>>>> upstream/main
+**Версия:** 2.0  
+**Дата актуализации:** 10.12.2026  
+**Состояние:** функциональная версия с самостоятельным BM25, RAG/Agentic RAG, фотоидентификацией, серверными аккаунтами и историей чатов.
 
 ## 1. Назначение
 
-Этот файл связывает продуктовую цель с требованиями, сценариями, интерфейсом, архитектурой, корпусом, тестами и принятыми решениями. Актуальный код и фактические результаты проверок являются источником истины о статусе реализации.
+SDD связывает продуктовые требования, сценарии, архитектуру, данные, интерфейс, тесты и решения команды. Требование считается реализованным, когда его поведение присутствует в коде и подтверждено автоматической или описанной ручной проверкой. Внешний провайдер считается проверенным в реальной среде только после успешного запроса с рабочими credentials.
 
-## 2. Спецификация продукта
+## 2. Продукт
 
-Пользователь ищет растение по названию или задаёт вопрос естественным языком. Backend выполняет лексический поиск BM25 по подготовленному корпусу, собирает текстовые фрагменты с метаданными источников и передаёт контекст настроенной LLM для генерации. В agentic режиме модель может вызвать ограниченные инструменты дополнительного поиска. При выключенной LLM доступны BM25 и прозрачный показ найденных выдержек. Фотоидентификация доступна отдельным необязательным путём через Pl@ntNet с подтверждением кандидата пользователем.
+«Бестиарий растений» — образовательный веб-справочник. Пользователь создаёт аккаунт, задаёт вопросы о растениях или загружает фотографию. Backend самостоятельно ранжирует документы BM25, при включённой нейросети формирует ответ RAG по найденному контексту, показывает источники и сохраняет историю на сервере. Фотоидентификация обращается к Pl@ntNet; кандидат подтверждается пользователем, после чего выполняется поиск во внутреннем корпусе.
 
-Продукт образовательный, не медицинский; он не определяет съедобность и не гарантирует безошибочную идентификацию растения.
+Приложение не является медицинским сервисом, не определяет съедобность и не гарантирует идентификацию вида по фотографии.
 
-## 3. Карта спецификации
+## 3. Нормативные документы
 
-| Раздел | Файл | Содержание |
+| Область | Источник |
+|---|---|
+| Цель и пользователь | `product/product-brief.md` |
+| Функциональные и нефункциональные требования | `product/requirements.md` |
+| Пользовательские сценарии | `product/user-stories.md` |
+| Интерфейс | `interface/interface-spec.md`, `interface/current-artifacts.md`, `frontend/current-frontend.md` |
+| Backend и API | `architecture/system-overview.md`, `architecture/api-contract.md` |
+| Аккаунты и чаты | `architecture/authentication-and-history.md` |
+| Фотоидентификация | `architecture/image-identification.md` |
+| BM25, корпус, benchmark | `retrieval/corpus-spec.md`, `retrieval/benchmark.md`, `retrieval/benchmark-results.json` |
+| Тесты | `testing/test-plan.md` |
+| Команда | `team/responsibilities.md`, `team/workflow.md` |
+| Решения | `decisions/` |
+
+## 4. Состав и реализация
+
+| Компонент | Реализация | Контроль |
 |---|---|---|
-<<<<<<< HEAD
-| Продукт | `product/product-brief.md` | Ценность, аудитория, сценарии и границы |
-| Требования | `product/requirements.md` | FR/NFR и критерии приёмки, включая новые функции |
-| Сценарии | `product/user-stories.md` | UC-01…UC-06 |
-| Интерфейс | `interface/current-artifacts.md`, `interface/interface-spec.md` | Текущие HTML/CSS/JS и поведение UI |
-=======
-| Продукт и аудитория | `product/product-brief.md` | Проблема, пользователи, ценность, цели и границы MVP |
-| Функциональные и нефункциональные требования | `product/requirements.md` | Проверяемые требования FR/NFR и критерии приёмки |
-| Пользовательские сценарии | `product/user-stories.md` | Основной поток и альтернативы |
-| Макет и интерфейс | `interface/current-artifacts.md`, `interface/interface-spec.md`, `frontend/current-frontend.md` | Фактические страницы frontend, статический чат и поведение UI |
-| Административный интерфейс | `frontend/admin-panel.md` | Демонстрационное управление пользователями и каталогом, ограничения localStorage |
-| Общее описание проекта | `project-description.md` | Цель, аудитория, роли, возможности и ограничения текущей версии |
->>>>>>> upstream/main
-| Архитектура | `architecture/system-overview.md` | Компоненты и поток запроса |
-| SQLite | `architecture/sqlite-data-source.md` | Существующая БД, импорт taxonomy XLSX и runtime mapping |
-| GGUF | `architecture/local-gguf.md` | Подключение локальных GGUF через llama.cpp/KoboldCpp |
-| API | `architecture/api-contract.md` | Фактические endpoints, body, ответы и ошибки |
-| Agentic RAG | `architecture/agentic-rag.md` | Tools, бюджет вызовов и защиты |
-| Фотоидентификация | `architecture/image-identification.md` | Pl@ntNet integration и ограничения |
-| Корпус | `retrieval/corpus-spec.md` | JSONL/SQLite sources, chunking, BM25 index |
-| Benchmark | `retrieval/benchmark.md` и `benchmark-results-smoke.json` | Smoke-набор, метрики и ограничения |
-| Проверки | `testing/test-plan.md` | Автотесты и ручные проверки |
-| Команда | `team/` | Роли и процесс |
-| Решения | `decisions/` | Scope и архитектурные выборы |
+| Frontend | HTML/CSS/JavaScript, same-origin API | `index.html`, `js/app.js`, браузерная проверка |
+| Backend | FastAPI, Pydantic-валидация | `backend/app/main.py` |
+| Поиск | Собственный индекс BM25, TF/IDF и нормализация длины | `backend/app/retrieval.py`, retrieval tests |
+| RAG | Контекст из найденных chunks, источники и безопасный отказ | `backend/app/service.py`, service tests |
+| Agentic RAG | Allowlist из двух инструментов, лимиты вызовов и контекста | fake-LLM orchestration tests |
+| LLM | Ollama или OpenAI-compatible; режим включается/выключается в чате | `backend/app/llm.py`, `.env.example`, UI toggle |
+| Корпус | 30 исходно-связанных учебных документов D01–D30 | `data/plants.jsonl`, corpus validation |
+| Benchmark | 10 ответных вопросов × 3 relevant IDs и 5 traps | `data/benchmark.json`, benchmark runner |
+| Фото-ID | Pl@ntNet REST API, top candidates, ручное подтверждение | `/api/v1/chats/{id}/identify` |
+| Аккаунты | Регистрация/вход, scrypt, opaque session cookie, CSRF, rate limits | `backend/app/accounts.py`, account/API tests |
+| История | SQLite, owner-scoped chats/messages, conversational context | `/api/v1/chats*`, history tests |
+| Администрирование | Role-based API и реальные серверные данные | `/api/v1/admin/*`, `admin.html`, admin tests |
 
-## 4. Текущий статус реализации
+## 5. Ключевые критерии приёмки
 
-| Компонент | Статус | Подтверждение |
+1. Приложение запускается командой из README и обслуживает frontend и API с одного origin.
+2. Регистрация и вход создают серверную сессию; пароль не хранится в открытом виде; сессия находится в HttpOnly-cookie.
+3. Изменяющие состояние запросы проходят CSRF-проверку. Блокировка пользователя отзывает его сессии.
+4. Пользователь читает, создаёт, переименовывает, удаляет и продолжает только собственные чаты; данные хранятся в SQLite.
+5. В RAG недавние реплики текущего чата используются только для распознанных уточнений с местоимениями. Самостоятельный запрос не наследует старую тему; уточнение без текущих совпадений или разрешённой темы возвращает `insufficient_data`. Факты и ссылки берутся из текущих источников; неизвестные ссылки вида `[S999]` вызывают fallback на фрагменты.
+6. BM25 реализован в коде проекта; готовый search engine и SQLite FTS5 bm25 не вызываются.
+7. При отсутствии достаточных документов backend возвращает `status=insufficient_data`.
+8. Переключатель LLM управляет генерацией на уровне каждого запроса; при выключении используется retrieval-only.
+9. Фото проходит проверку MIME, сигнатуры и размера, отправляется провайдеру Pl@ntNet; HTTP 404 преобразуется в корректный `no_match`, приложение сохраняет только результат, а не изображение; действует лимит 20 запросов на аккаунт в час.
+10. Защищённые HTML-маршруты проверяют сессию на сервере; административные endpoints проверяют роль; панель показывает реальные данные и не раскрывает текст частных чатов.
+11. Benchmark фиксирует retrieval-метрики и корректность отказа; retrieval-метрики не называются точностью ответов LLM.
+12. README, SDD, API-контракт и тест-план соответствуют реализации.
+
+## 6. Трассировка требований
+
+| Требования | Реализация | Проверка |
 |---|---|---|
-| HTML/CSS/JS чат | Реализован, подключён к API | `index.html`, `js/app.js`, `css/style.css` |
-| FastAPI backend | Реализован | `backend/app/main.py` |
-| JSONL + SQLite corpus loader + chunking | Реализован; SQLite adapter проверен на тестовой схеме, пользовательская БД ещё не получена | `backend/app/corpus.py` |
-| Taxonomy XLSX importer | Реализован; требуется прогнать на реальном файле | `backend/scripts/import_taxonomy_xlsx.py` |
-| Самостоятельный BM25 | Реализован | `backend/app/retrieval.py` |
-| RAG orchestration | Реализован | `backend/app/service.py` |
-| Agentic tool loop | Реализован, проверен fake LLM | `backend/app/service.py`, `backend/tests/test_service.py` |
-| Ollama / OpenAI-compatible client (including llama.cpp/KoboldCpp) | Реализован; live provider не проверен без настроек | `backend/app/llm.py` |
-| PlantNet proxy | Реализован; требует API key | `backend/app/main.py` |
-| Dense/hybrid search | Не реализован | Отдельный future scope |
-| Научно проверенный полный корпус | Не готов | Seed corpus помечен `demo_unverified` |
-| Real authentication/server-side chat history | Не реализовано | Login/register пока демонстрационные; history в localStorage |
+| FR-01…FR-12: запрос, поиск, источники, отказ, состояния UI | frontend + API + BM25/RAG | `test_api.py`, `test_service.py`, benchmark |
+| FR-13: Agentic RAG | allowlisted tools и бюджеты | `test_service.py` fake-LLM |
+| FR-14: конфигурация и переключатель LLM | env provider + `use_llm` per request | service/API tests + UI toggle |
+| FR-15: фото-ID | Pl@ntNet adapter и chat event | mocked-provider API tests; live запрос требует API key |
+| FR-16/FR-17: аккаунты и серверная история | `AccountStore`, session cookie, owner checks | `test_accounts.py`, `test_api.py` |
+| FR-18: приватность чатов | owner-scoped CRUD и история | account/API tests |
+| FR-19…FR-21: администрирование | admin role и endpoints | admin API tests |
+| NFR-04…NFR-13: безопасность, приватность, ограничения | scrypt, CSRF, rate limits, file validation, owner checks, tool budgets, compact LLM setup, image minimization | security-oriented tests |
 
-## 5. Трассировка требований
+## 7. Метод изменения
 
-| Требование | Сценарий | Компонент | Проверка |
-|---|---|---|---|
-| FR-01…FR-04 | UC-01 | UI, API, BM25 | `test_api.py`, BM25 tests |
-| FR-05…FR-07 | UC-02, UC-03 | Retrieval, RAG, LLM | `test_service.py`, smoke benchmark |
-| FR-08…FR-09 | UC-02 | UI/API | Ручной тест loading/error |
-| FR-11 | UC-03 | Prompt + safe response policy | Regression questions and manual model review |
-| FR-13 | UC-06 | Agentic service/tools | Fake LLM tool-loop test |
-| FR-14 | UC-02 | LLM adapter/config | Live Ollama/API check in configured environment |
-| FR-15 | UC-05 | PlantNet + upload UI | Endpoint unconfigured test; live provider requires key |
-| NFR-03/NFR-07 | UC-02/UC-06 | Chunk metadata, source refs, budget | Service tests |
+Для каждого изменения: зафиксировать ID требования и сценарий; изменить реализацию; добавить/изменить тест; выполнить тесты, валидацию корпуса и benchmark; синхронизировать README/API/SDD и документы интерфейса. Git-история ведётся в командном репозитории.
 
-<<<<<<< HEAD
-## 6. Изменение требований
-=======
-## 5. Текущее состояние frontend и административной панели
+## 8. Внешняя конфигурация
 
-Frontend содержит страницу чата, формы входа/регистрации и демонстрационную панель администратора. Чат использует заранее подготовленные ответы и не вызывает backend. Административная панель выполняет операции над демонстрационными пользователями и растениями в `localStorage`; серверная авторизация и проверка роли не реализованы. Подробности и ручные проверки: `frontend/current-frontend.md` и `frontend/admin-panel.md`.
-
-## 6. Процесс изменения требований
->>>>>>> upstream/main
-
-1. Обновить профильный документ и связанный сценарий.
-2. Проверить влияние на API, корпус, retrieval и UI.
-3. Реализовать и добавить тест.
-4. Повторить smoke benchmark для retrieval изменений.
-5. Обновить README и связанную документацию.
-6. Не менять статус на «реализовано и проверено» без фактической проверки.
-
-<<<<<<< HEAD
-## 7. Критерии готовности текущего технического этапа
-=======
-## 7. Что считается готовым для первой точки
->>>>>>> upstream/main
-
-- API запускается по README и отдаёт текущий frontend;
-- BM25 search и `/ask` возвращают фактические chunks и source metadata;
-- при отсутствии подходящего контекста возвращается `insufficient_data`;
-- без LLM используется `retrieval_only`, не имитирующий генерацию;
-- Agentic RAG выполняет только allowlisted tools и уважает hard caps;
-- ключи хранятся на backend;
-- автотесты запускаются, smoke benchmark воспроизводим;
-- документация соответствует фактическим путям и поведению.
-
-Полный этап качества корпуса остаётся незавершённым: seed-набор требует проверки и расширения до целевого benchmark.
+Локальная BM25-ветка работает без внешних API. Генеративная ветка использует настроенную Ollama/OpenAI-compatible модель и может быть выключена в интерфейсе. Фото-ID требует `PLANTNET_API_KEY`. Секреты размещаются только в `.env`; модель не включается в архив проекта.

@@ -6,7 +6,7 @@
 
 - `bestiary.db` — каноническая runtime-БД проекта.
 - `bestiary_datasets.xlsx` — исходная выгрузка таксономии; импортируется в `plants`, не читается на каждый вопрос.
-- `data/plants.jsonl` — демо-источник для разработки и smoke-тестов.
+- `data/plants.jsonl` — учебный source_reported корпус из 30 записей, используемый как базовый воспроизводимый источник и для benchmark.
 
 В `.env` выбирается один источник:
 
@@ -24,7 +24,7 @@ SQLITE_DB_PATH=data/bestiary.db
 | `plants` | Таксономическая карточка: научное имя, авторство, семейство, род, эпитет, ранг, kingdom, is_medicinal, data_status |
 | `plant_names` | Русские и другие common names, синонимы/aliases |
 | `categories`, `plant_categories` | Категории растения |
-| `documents` | Документированный текст с title, source, language, aliases/categories и связью на растение |
+| `documents`, `documents_ru` | Документированный текст с title, source, language, aliases/categories и связью на растение; loader поддерживает обе схемы |
 | `plant_descriptions` | Разделы описания с language, evidence_level, source_reference |
 | `sources` | Название публикации, publisher, URL, лицензия, дата доступа |
 | `plant_uses` | Заявленные/описанные варианты использования с типом evidence и source |
@@ -38,7 +38,9 @@ SQLITE_DB_PATH=data/bestiary.db
 1. Каждая строка `plants` создаёт карточку `plant-taxonomy-{plant_id}`. Она содержит только фактически заполненные таксономические поля и явное предупреждение: `is_medicinal` — классификационный флаг, не утверждение об эффективности/безопасности.
 2. Каждая строка `documents` становится отдельным документом с наследованием таксономии и алиасов растения. URL из `documents.source_url` имеет приоритет, далее используется URL из `sources`.
 3. Каждая строка `plant_descriptions` становится отдельным документом `plant-description-{description_id}` с названием раздела и источником.
-4. Документы разбиваются на chunks текущим chunker; BM25 индексирует plant names, scientific names, aliases, categories, family/genus/rank и текст.
+4. Каждая строка `plant_uses` становится отдельным документом `plant-use-{plant_use_id}`. Каждая связь `plant_compounds` становится отдельным документом `plant-compound-{plant_id}-{compound_id}-{index}`; необязательные колонки `compounds.name_ru`/`cas_number` читаются через introspection схемы.
+5. Каждая строка `habitats` становится отдельным документом `plant-habitat-{habitat_id}` с provenance.
+6. Документы разбиваются на chunks текущим chunker; BM25 индексирует plant names, scientific names, aliases, categories, family/genus/rank и текст.
 5. Источники без URL не получают выдуманный URL. Они возвращаются как source title без hyperlink.
 
 `get_plant_profile` предпочитает source-bearing описание/документ taxonomy-only карточке.

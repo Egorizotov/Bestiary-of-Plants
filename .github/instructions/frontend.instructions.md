@@ -18,4 +18,4 @@ applyTo: "**/*.html, **/*.css, **/*.js, **/*.jsx, **/*.ts, **/*.tsx, **/*.vue, *
 - Чат отправляет пользовательский вопрос в `POST /api/v1/ask`; API base берётся из `meta[name="api-base-url"]` либо относительного текущего origin. Не возвращай mock-ответы в production path.
 - Источники и внешние ссылки создавай безопасно: не вставляй ответ LLM/источника через `innerHTML`; проверяй протокол ссылок (`http:`/`https:`).
 - Фотоидентификация опциональна: `POST /api/v1/identify` → список кандидатов → пользователь выбирает вид → внутренний `/ask`. Не показывай один кандидат как достоверное определение без подтверждения.
-- Backend status / error / loading / insufficient_data и demo_unverified должны оставаться различимыми в интерфейсе.
+- Backend status / error / loading / insufficient_data и source_reported должны оставаться различимыми в интерфейсе.

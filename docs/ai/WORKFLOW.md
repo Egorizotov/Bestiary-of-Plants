@@ -1,41 +1,35 @@
 # Рабочий процесс AI-агента
 
-## 1. Понять задачу и SDD
+## 1. SDD и исследование
 
-- Найди требование в `docs/product/requirements.md`, пользовательский сценарий и владельцев затронутой области.
-- Учитывай текущие фактические возможности, перечисленные в `docs/ai/PROJECT_CONTEXT.md`.
-- Если меняется API, corpus schema, BM25 нормализация, tool policy, модель или UI-сценарий — сначала обнови связанный документ/ADR.
+- Найди FR/UC в `docs/product/requirements.md` и `docs/product/user-stories.md`.
+- Проверь `AGENTS.md`, `docs/ai/PROJECT_CONTEXT.md`, `DEFINITION_OF_DONE.md`.
+- Изучи текущие код, тесты, API schemas и Git status перед изменениями.
+- При конфликте используй фактический код/тесты и актуальные SDD documents; не скрывай найденные противоречия.
 
-## 2. Исследовать репозиторий
+## 2. Реализация
 
-- Прочитай `AGENTS.md`, PROJECT_CONTEXT и Definition of Done.
-- Изучи фактический код, зависимости и тесты; не предполагай, что документация обязательно свежее кода.
-- Проверь status Git, если архив является Git checkout; не перезаписывай чужие изменения.
+- Frontend: HTML/CSS/JS; не вводи framework без причины.
+- Backend: FastAPI; service, retrieval, corpus, accounts разделены.
+- BM25: собственная реализация `backend/app/retrieval.py`; не подменяй готовым search engine.
+- RAG: текущие source refs относятся только к retrieved chunks текущего ответа; conversation history — контекст, не фактологический источник.
+- Account: все изменяющие endpoints требуют CSRF; каждый chat query — owner_id из сессии; admin role проверяется на backend.
+- Photo ID: Pl@ntNet adapter, file signature/size checks; не сохраняй байты изображения.
+- Secrets: только `.env`, никогда не в Git.
 
-## 3. Реализовать
-
-- Frontend — существующий HTML/CSS/JS, не добавляй фреймворк без необходимости.
-- Backend — FastAPI, бизнес-логика отделена в `corpus.py`, `retrieval.py`, `service.py`, `llm.py`.
-- BM25: сохраняй воспроизводимость формулы презентации и измеряй изменения benchmark.
-- RAG: source metadata должна проходить через retrieval, prompt и API без потери связи.
-- Agent tools: только allowlist, ограниченные аргументы, ограничение количества вызовов и контекста.
-- Никаких секретов в Git; `.env` должен оставаться локальным.
-
-## 4. Проверить
+## 3. Проверка
 
 ```bash
 python -m compileall -q backend
 python -m pytest -q
+python -m backend.scripts.validate_corpus
 python -m backend.scripts.run_benchmark
 node --check js/app.js
+node --check js/admin.js
 ```
 
-Запускай Node check, если Node установлен. Живые вызовы LLM/Pl@ntNet указывай как проверенные только после фактического запуска с credentials.
+Реальные LLM/Pl@ntNet provider calls отмечай как live-tested только после фактического запроса с ключом. Не путай retrieval metrics с Answer Accuracy.
 
-## 5. Обновить документацию
+## 4. Документация
 
-Обновляй README, SDD, API contract, corpus spec, retrieval benchmark и интерфейсные документы при изменении поведения. Если live-provider integration не выполнялась, обозначай её как реализованную, но не проверенную в конкретной среде.
-
-## 6. Отчёт
-
-Сообщи изменённые файлы, тестовые команды/результаты, оставшиеся ограничения и ближайший шаг. Не заявляй о завершении функций, требующих конфигурации или данных, которых не было.
+Синхронизируй README, SDD, requirements, API contract, профильную architecture doc, UI spec и test plan. Старые контрольные точки сохраняй как историю с явной датой.
